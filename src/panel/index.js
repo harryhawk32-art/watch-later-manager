@@ -52,11 +52,10 @@ function bindIntSetting(id, key, fallback, min, max, onUpdate) {
   });
 }
 
-function wire() {
-  setListHandlers({ onPlay: openQuickwatchAt, onDelete: deleteOne });
-
-  $('wlm-refresh')?.addEventListener('click', () => refresh(true));
-
+/**
+ * Bind search input, status chips, channel dropdown, and numeric settings inputs.
+ */
+function wireFiltersAndSettings() {
   const queryEl = /** @type {HTMLInputElement | null} */ ($('wlm-query'));
   if (queryEl) {
     queryEl.value = settings.query;
@@ -67,7 +66,6 @@ function wire() {
       queryTimer = setTimeout(renderList, 150);
     });
   }
-
   for (const chip of document.querySelectorAll('.wlm-chip')) {
     chip.addEventListener('click', () => {
       const el = /** @type {HTMLElement} */ (chip);
@@ -77,13 +75,11 @@ function wire() {
       renderList();
     });
   }
-
   $('wlm-channel')?.addEventListener('change', (ev) => {
     settings.channel = /** @type {HTMLSelectElement} */ (ev.target).value;
     saveSettings();
     renderList();
   });
-
   bindIntSetting('wlm-batch', 'batchSize', 10, 1, 50);
   bindIntSetting('wlm-throttle', 'throttleMs', 300, 0, 60000);
   bindIntSetting('wlm-retries', 'maxRetries', 3, 1, 10);
@@ -92,7 +88,12 @@ function wire() {
     renderStats();
     renderList();
   });
+}
 
+/**
+ * Bind checkbox toggles (`alwaysRandom` and `otherPlaylists`).
+ */
+function wireCheckboxes() {
   const arEl = /** @type {HTMLInputElement | null} */ ($('wlm-alwaysrandom'));
   if (arEl) {
     arEl.checked = settings.alwaysRandom;
@@ -104,7 +105,6 @@ function wire() {
       }
     });
   }
-
   const opEl = /** @type {HTMLInputElement | null} */ ($('wlm-otherpl'));
   if (opEl) {
     opEl.checked = settings.otherPlaylists;
@@ -114,11 +114,16 @@ function wire() {
       void refresh(true);
     });
   }
+}
 
+/**
+ * Bind export/import, Quick Watch playback, and language selector buttons.
+ */
+function wireActionsAndPlayback() {
+  $('wlm-refresh')?.addEventListener('click', () => refresh(true));
   $('wlm-export')?.addEventListener('click', exportJson);
   $('wlm-export-csv')?.addEventListener('click', exportCsv);
   $('wlm-audit')?.addEventListener('click', exportAudit);
-
   const importInput = /** @type {HTMLInputElement | null} */ ($('wlm-import-csv-file'));
   $('wlm-import-csv')?.addEventListener('click', () => {
     if (!state.busy && importInput) importInput.click();
@@ -129,16 +134,21 @@ function wire() {
     input.value = '';
     if (file && !state.busy) await handleCsvImportFile(file);
   });
-
   $('wlm-randomplay')?.addEventListener('click', openQuickwatchRandom);
   $('wlm-mini-next')?.addEventListener('click', () => playbackAction('next'));
   $('wlm-mini-random')?.addEventListener('click', () => playbackAction('random'));
   $('wlm-mini-skip')?.addEventListener('click', () => playbackAction('skip'));
   $('wlm-qw-stop')?.addEventListener('click', () => closeQuickwatch(true));
-
   for (const btn of document.querySelectorAll('.wlm-lang-btn')) {
     btn.addEventListener('click', () => void setLang(/** @type {HTMLElement} */ (btn).dataset.lang));
   }
+}
+
+function wire() {
+  setListHandlers({ onPlay: openQuickwatchAt, onDelete: deleteOne });
+  wireFiltersAndSettings();
+  wireCheckboxes();
+  wireActionsAndPlayback();
 }
 
 function applyPanelI18n() {

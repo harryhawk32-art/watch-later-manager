@@ -40,99 +40,193 @@ function progLog(msg) {
 }
 
 /**
- * @param {import('../shared/types.js').TabMessage} req
- * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ * @typedef {{ liftedState: ReturnType<typeof getLiftedState>, keySource: 'html' | 'page' | 'fallback', playlistId: string }} LiftedMessageContext
+ * @typedef {(req: import('../shared/types.js').TabMessage, ctx: LiftedMessageContext) => Promise<import('../shared/types.js').MessageResponse>} LiftedHandler
+ * @typedef {(req: import('../shared/types.js').TabMessage) => import('../shared/types.js').MessageResponse} ImmediateHandler
  */
-async function handleMessage(req) {
-  if (req.type === MSG.SHOW_CONTROLS) {
-    setControlsRequested(true);
-    renderControlsBar();
-    return { ok: true };
-  }
-  if (req.type === MSG.HIDE_CONTROLS) {
-    hideControlsBar();
-    return { ok: true };
-  }
-  if (req.type === MSG.SET_CONTROLS_ENABLED) {
-    setControlsEnabled(!!req.enabled);
-    return { ok: true };
-  }
-  if (req.type === MSG.NAVIGATION_STARTED) {
-    showControlsStatus(t('navLoadingNext'));
-    return { ok: true };
-  }
-  if (req.type === MSG.GET_PROGRESS) {
-    let result = null;
-    try {
-      const v = document.querySelector('video');
-      if (v) {
-        result = {
-          currentTime: v.currentTime || 0,
-          duration: Number.isFinite(v.duration) ? v.duration : null,
-          ended: !!v.ended,
-          paused: !!v.paused,
-          videoId: new URLSearchParams(location.search).get('v') || null,
-        };
-      }
-    } catch {
-      /* ignore */
-    }
-    return { ok: true, result, controlsVisible: isControlsVisible() };
-  }
 
+/** @returns {import('../shared/types.js').MessageResponse} */
+function handleShowControls() {
+  setControlsRequested(true);
+  renderControlsBar();
+  return { ok: true };
+}
+
+/** @returns {import('../shared/types.js').MessageResponse} */
+function handleHideControls() {
+  hideControlsBar();
+  return { ok: true };
+}
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @returns {import('../shared/types.js').MessageResponse}
+ */
+function handleSetControlsEnabled(req) {
+  setControlsEnabled(!!req.enabled);
+  return { ok: true };
+}
+
+/** @returns {import('../shared/types.js').MessageResponse} */
+function handleNavigationStarted() {
+  showControlsStatus(t('navLoadingNext'));
+  return { ok: true };
+}
+
+/** @returns {import('../shared/types.js').MessageResponse} */
+function handleGetProgress() {
+  let result = null;
+  try {
+    const v = document.querySelector('video');
+    if (v) {
+      result = {
+        currentTime: v.currentTime || 0,
+        duration: Number.isFinite(v.duration) ? v.duration : null,
+        ended: !!v.ended,
+        paused: !!v.paused,
+        videoId: new URLSearchParams(location.search).get('v') || null,
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { ok: true, result, controlsVisible: isControlsVisible() };
+}
+
+/**
+ * Ensure page `ytcfg`/`ytInitialData` is lifted and resolve API key source and playlist ID.
+ * @param {import('../shared/types.js').TabMessage} req
+ * @returns {Promise<LiftedMessageContext>}
+ */
+async function prepareLiftedContext(req) {
   await ensureLifted();
   const liftedState = getLiftedState();
   const keySource = getYtcfgValue('INNERTUBE_API_KEY') ? (liftedState.htmlProvided ? 'html' : 'page') : 'fallback';
   if (keySource !== 'page') {
     progLog(t(keySource === 'html' ? 'apiKeySourceHtml' : 'apiKeySourceFallback'));
   }
-  const playlistId = req.playlistId || 'WL';
+  return { liftedState, keySource, playlistId: req.playlistId || 'WL' };
+}
 
-  switch (req.type) {
-    case MSG.PING:
-      return {
-        ok: true,
-        isTarget: isPlaylistTargetPage(playlistId),
-        playlistId,
-        ready: !!getYtcfgValue('INNERTUBE_API_KEY'),
-        keySource,
-        liftedYtcfg: liftedState.hasYtcfg,
-        liftedInitialData: liftedState.hasInitialData,
-        sessionIndex: getSessionIndex() ?? null,
-      };
-    case MSG.LIST_ALL: {
-      const result = await fetchAllWatchLaterEntries({
-        throttleMs: req.throttleMs,
-        quiet: !!req.quiet,
-        playlistId,
-        log: progLog,
-      });
-      return { ok: true, result: { ...result, sessionIndex: getSessionIndex() ?? null } };
-    }
-    case MSG.DELETE: {
-      const result = await deleteEntries(req.entries || [], { ...(req.opts || {}), playlistId, log: progLog });
-      return { ok: true, result };
-    }
-    case MSG.ADD:
-      await editPlaylist(
-        [{ action: 'ACTION_ADD_VIDEO', addedVideoId: req.videoId }],
-        getClientContext(),
-        playlistId,
-        'errAddApiFailed',
-      );
-      return { ok: true, result: { videoId: req.videoId } };
-    case MSG.DELETE_OLDEST_N: {
-      const result = await deleteOldestN(req.n || 0, { ...(req.opts || {}), log: progLog });
-      return { ok: true, result };
-    }
-    case MSG.SET_SORT: {
-      const order = Number(req.order);
-      if (!Number.isFinite(order)) return { ok: false, error: t('errInvalidSortOrder') };
-      return { ok: true, result: { sortState: await ensurePlaylistOrder(order, progLog, playlistId) } };
-    }
-    default:
-      return { ok: false, error: t('errUnknownRequest', { type: req.type }) };
+/**
+ * @param {import('../shared/types.js').TabMessage} _req
+ * @param {LiftedMessageContext} ctx
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handlePing(_req, ctx) {
+  return {
+    ok: true,
+    isTarget: isPlaylistTargetPage(ctx.playlistId),
+    playlistId: ctx.playlistId,
+    ready: !!getYtcfgValue('INNERTUBE_API_KEY'),
+    keySource: ctx.keySource,
+    liftedYtcfg: ctx.liftedState.hasYtcfg,
+    liftedInitialData: ctx.liftedState.hasInitialData,
+    sessionIndex: getSessionIndex() ?? null,
+  };
+}
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @param {LiftedMessageContext} ctx
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handleListAll(req, ctx) {
+  const result = await fetchAllWatchLaterEntries({
+    throttleMs: req.throttleMs,
+    quiet: !!req.quiet,
+    playlistId: ctx.playlistId,
+    log: progLog,
+  });
+  return { ok: true, result: { ...result, sessionIndex: getSessionIndex() ?? null } };
+}
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @param {LiftedMessageContext} ctx
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handleDelete(req, ctx) {
+  const result = await deleteEntries(req.entries || [], {
+    ...(req.opts || {}),
+    playlistId: ctx.playlistId,
+    log: progLog,
+  });
+  return { ok: true, result };
+}
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @param {LiftedMessageContext} ctx
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handleAdd(req, ctx) {
+  await editPlaylist(
+    [{ action: 'ACTION_ADD_VIDEO', addedVideoId: req.videoId }],
+    getClientContext(),
+    ctx.playlistId,
+    'errAddApiFailed',
+  );
+  return { ok: true, result: { videoId: req.videoId } };
+}
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handleDeleteOldestN(req) {
+  const result = await deleteOldestN(req.n || 0, { ...(req.opts || {}), log: progLog });
+  return { ok: true, result };
+}
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @param {LiftedMessageContext} ctx
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handleSetSort(req, ctx) {
+  const order = Number(req.order);
+  if (!Number.isFinite(order)) return { ok: false, error: t('errInvalidSortOrder') };
+  return { ok: true, result: { sortState: await ensurePlaylistOrder(order, progLog, ctx.playlistId) } };
+}
+
+/** @type {ReadonlySet<string>} */
+const IMMEDIATE_MESSAGE_TYPES = new Set([
+  MSG.SHOW_CONTROLS,
+  MSG.HIDE_CONTROLS,
+  MSG.SET_CONTROLS_ENABLED,
+  MSG.NAVIGATION_STARTED,
+  MSG.GET_PROGRESS,
+]);
+
+/** @type {Readonly<Record<string, ImmediateHandler | LiftedHandler>>} */
+const MESSAGE_HANDLERS = Object.freeze({
+  [MSG.SHOW_CONTROLS]: handleShowControls,
+  [MSG.HIDE_CONTROLS]: handleHideControls,
+  [MSG.SET_CONTROLS_ENABLED]: handleSetControlsEnabled,
+  [MSG.NAVIGATION_STARTED]: handleNavigationStarted,
+  [MSG.GET_PROGRESS]: handleGetProgress,
+  [MSG.PING]: handlePing,
+  [MSG.LIST_ALL]: handleListAll,
+  [MSG.DELETE]: handleDelete,
+  [MSG.ADD]: handleAdd,
+  [MSG.DELETE_OLDEST_N]: handleDeleteOldestN,
+  [MSG.SET_SORT]: handleSetSort,
+});
+
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
+async function handleMessage(req) {
+  const type = req.type;
+  const handler = typeof type === 'string' && Object.hasOwn(MESSAGE_HANDLERS, type) ? MESSAGE_HANDLERS[type] : null;
+  if (handler && IMMEDIATE_MESSAGE_TYPES.has(type)) {
+    return /** @type {ImmediateHandler} */ (handler)(req);
   }
+  const ctx = await prepareLiftedContext(req);
+  if (!handler) return { ok: false, error: t('errUnknownRequest', { type }) };
+  return /** @type {LiftedHandler} */ (handler)(req, ctx);
 }
 
 /**

@@ -81,6 +81,8 @@ npm run package   # dist/watch-later-manager-<version>.zip を作成
 
 実機ブラウザでの手動検証手順は [docs/TESTING.md](docs/TESTING.md) を参照してください。
 
+品質基準: strict 型チェック（`jsconfig.json`）、ESLint 循環的複雑度 15 以下（`src/content/parser.js` は 20 以下）・1 関数 60 行以下（空行・コメント除く）を課し、`npm run verify` の通過を必須としています。
+
 ## ロードマップ
 
 - [ ] Firefox 対応（WebExtensions API 互換調整）

@@ -81,6 +81,8 @@ npm run package  # Build dist/watch-later-manager-<version>.zip
 
 For manual browser verification steps, see [docs/TESTING.md](docs/TESTING.md).
 
+Quality standards: strict TypeScript checking (`jsconfig.json`), ESLint cyclomatic complexity `<= 15` (`<= 20` for `src/content/parser.js`), max 60 non-blank/non-comment lines per function, and `npm run verify` must pass.
+
 ## Roadmap
 
 - [ ] Firefox support (WebExtensions API compatibility)

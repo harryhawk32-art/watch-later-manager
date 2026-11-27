@@ -120,6 +120,43 @@ function setVideoIdFromRenderer(r) {
 }
 
 /**
+ * Populate watched-percentage fields on a lockup accumulator if not yet set.
+ * @param {YtNode} rec
+ * @param {{ percentWatched: number | null }} out
+ */
+function applyLockupPercentWatched(rec, out) {
+  if (out.percentWatched !== null) return;
+  const pb = /** @type {{ percent?: unknown } | undefined} */ (rec.thumbnailOverlayProgressBarRenderer);
+  const ts = /** @type {{ style?: unknown } | undefined} */ (rec.thumbnailOverlayTimeStatusRenderer);
+  if (typeof rec.percentDurationWatched === 'number') {
+    out.percentWatched = Math.max(0, Math.min(100, rec.percentDurationWatched));
+  } else if (typeof pb?.percent === 'number') {
+    out.percentWatched = Math.max(0, Math.min(100, pb.percent));
+  } else if (ts?.style === 'WATCHED') {
+    out.percentWatched = 100;
+  }
+}
+
+/**
+ * Populate lockup entry fields from a visited object node.
+ * @param {YtNode} rec
+ * @param {{ videoId: string | null, setVideoId: string | null, title: string, channelName: string, lengthText: string, publishedTimeText: string, percentWatched: number | null, thumbnailUrl: string | null }} out
+ */
+function applyLockupNodeFields(rec, out) {
+  if (typeof rec.videoId === 'string' && !out.videoId) out.videoId = rec.videoId;
+  if (typeof rec.contentId === 'string' && !out.videoId) out.videoId = rec.contentId;
+  if (!out.setVideoId && rec.action === 'ACTION_REMOVE_VIDEO' && typeof rec.setVideoId === 'string' && rec.setVideoId) {
+    out.setVideoId = rec.setVideoId;
+  }
+  if (!out.title && rec.title) out.title = pickTitle(rec.title);
+  const byline = /** @type {{ runs?: YtTextRun[] } | undefined} */ (rec.shortBylineText);
+  if (!out.channelName && byline && Array.isArray(byline.runs)) {
+    out.channelName = safeText(byline.runs.map((x) => x?.text || '').join(''));
+  }
+  applyLockupPercentWatched(rec, out);
+}
+
+/**
  * @param {unknown} node
  * @returns {PlaylistEntry | null}
  */
@@ -141,37 +178,71 @@ function entryFromLockup(node) {
     if (!n || typeof n !== 'object' || seen.has(n)) return;
     seen.add(n);
     const rec = /** @type {YtNode} */ (n);
-    if (typeof rec.videoId === 'string' && !out.videoId) out.videoId = rec.videoId;
-    if (typeof rec.contentId === 'string' && !out.videoId) out.videoId = rec.contentId;
-    if (
-      !out.setVideoId &&
-      rec.action === 'ACTION_REMOVE_VIDEO' &&
-      typeof rec.setVideoId === 'string' &&
-      rec.setVideoId
-    ) {
-      out.setVideoId = rec.setVideoId;
-    }
-    if (!out.title && rec.title) out.title = pickTitle(rec.title);
-    const byline = /** @type {{ runs?: YtTextRun[] } | undefined} */ (rec.shortBylineText);
-    if (!out.channelName && byline && Array.isArray(byline.runs)) {
-      out.channelName = safeText(byline.runs.map((x) => x?.text || '').join(''));
-    }
-    if (out.percentWatched === null) {
-      const pb = /** @type {{ percent?: unknown } | undefined} */ (rec.thumbnailOverlayProgressBarRenderer);
-      const ts = /** @type {{ style?: unknown } | undefined} */ (rec.thumbnailOverlayTimeStatusRenderer);
-      if (typeof rec.percentDurationWatched === 'number') {
-        out.percentWatched = Math.max(0, Math.min(100, rec.percentDurationWatched));
-      } else if (typeof pb?.percent === 'number') {
-        out.percentWatched = Math.max(0, Math.min(100, pb.percent));
-      } else if (ts?.style === 'WATCHED') {
-        out.percentWatched = 100;
-      }
-    }
+    applyLockupNodeFields(rec, out);
     const vals = Array.isArray(rec) ? rec : Object.values(rec);
     for (const v of vals) walk(v);
   })(node);
   if (!out.videoId) return null;
   return { ...out, videoId: out.videoId, setVideoId: out.setVideoId || null, channelId: '' };
+}
+
+/**
+ * Build a normalized `PlaylistEntry` from a `playlistVideoRenderer` object.
+ * @param {unknown} raw
+ * @returns {PlaylistEntry | null}
+ */
+function entryFromRenderer(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const r =
+    /** @type {{ videoId?: unknown, title?: unknown, shortBylineText?: { runs?: YtTextRun[] }, publishedTimeText?: unknown, lengthText?: unknown, thumbnailOverlays?: YtOverlay[], thumbnail?: { thumbnails?: Array<{ url?: string }> }, menu?: { menuRenderer?: { items?: Array<{ menuServiceItemRenderer?: { serviceEndpoint?: { playlistEditEndpoint?: { actions?: Array<{ action?: string, setVideoId?: string }> } } } }> } } } & YtNode} */ (
+      raw
+    );
+  if (typeof r.videoId !== 'string') return null;
+  const thumbs = r.thumbnail?.thumbnails || [];
+  return {
+    videoId: r.videoId,
+    setVideoId: setVideoIdFromRenderer(r),
+    title: pickTitle(r.title),
+    channelName: safeText((r.shortBylineText?.runs || []).map((x) => x?.text || '').join('')),
+    channelId:
+      (r.shortBylineText?.runs || []).find((x) => x?.navigationEndpoint?.browseEndpoint?.browseId)?.navigationEndpoint
+        ?.browseEndpoint?.browseId || '',
+    publishedTimeText: pickTitle(r.publishedTimeText),
+    lengthText:
+      pickTitle(r.lengthText) ||
+      pickTitle(
+        (r.thumbnailOverlays || []).find((ov) => ov?.thumbnailOverlayTimeStatusRenderer)
+          ?.thumbnailOverlayTimeStatusRenderer?.text,
+      ),
+    percentWatched: percentFromOverlays(r),
+    thumbnailUrl: thumbs.length ? thumbs[thumbs.length - 1].url || null : null,
+  };
+}
+
+/**
+ * Process playlist list/continuation/lockup container fields on a visited JSON node.
+ * @param {Record<string, any>} rec
+ * @param {PlaylistEntry[]} entries
+ * @param {(items: unknown) => void} consume
+ * @param {(token: unknown) => void} pushToken
+ */
+function visitPlaylistContainers(rec, entries, consume, pushToken) {
+  if (rec.playlistVideoListRenderer && typeof rec.playlistVideoListRenderer === 'object') {
+    consume(rec.playlistVideoListRenderer.contents);
+    pushToken(rec.playlistVideoListRenderer?.continuations?.[0]?.nextContinuationData?.continuation);
+  }
+  if (rec.appendContinuationItemsAction && typeof rec.appendContinuationItemsAction === 'object') {
+    consume(rec.appendContinuationItemsAction.continuationItems);
+  }
+  if (rec.reloadContinuationItemsCommand && typeof rec.reloadContinuationItemsCommand === 'object') {
+    consume(rec.reloadContinuationItemsCommand.continuationItems);
+  }
+  if (rec.lockupViewModel && typeof rec.lockupViewModel === 'object') {
+    const e = entryFromLockup(rec.lockupViewModel);
+    if (e) entries.push(e);
+  }
+  pushToken(rec?.nextContinuationData?.continuation);
+  pushToken(rec?.continuationCommand?.token);
 }
 
 /**
@@ -194,41 +265,13 @@ export function extractEntriesAndContinuation(json) {
     tokens.push(token);
   };
 
-  /** @param {unknown} raw */
-  const pushEntryFromRenderer = (raw) => {
-    if (!raw || typeof raw !== 'object') return;
-    const r =
-      /** @type {{ videoId?: unknown, title?: unknown, shortBylineText?: { runs?: YtTextRun[] }, publishedTimeText?: unknown, lengthText?: unknown, thumbnailOverlays?: YtOverlay[], thumbnail?: { thumbnails?: Array<{ url?: string }> }, menu?: { menuRenderer?: { items?: Array<{ menuServiceItemRenderer?: { serviceEndpoint?: { playlistEditEndpoint?: { actions?: Array<{ action?: string, setVideoId?: string }> } } } }> } } } & YtNode} */ (
-        raw
-      );
-    if (typeof r.videoId !== 'string') return;
-    const thumbs = r.thumbnail?.thumbnails || [];
-    entries.push({
-      videoId: r.videoId,
-      setVideoId: setVideoIdFromRenderer(r),
-      title: pickTitle(r.title),
-      channelName: safeText((r.shortBylineText?.runs || []).map((x) => x?.text || '').join('')),
-      channelId:
-        (r.shortBylineText?.runs || []).find((x) => x?.navigationEndpoint?.browseEndpoint?.browseId)?.navigationEndpoint
-          ?.browseEndpoint?.browseId || '',
-      publishedTimeText: pickTitle(r.publishedTimeText),
-      lengthText:
-        pickTitle(r.lengthText) ||
-        pickTitle(
-          (r.thumbnailOverlays || []).find((ov) => ov?.thumbnailOverlayTimeStatusRenderer)
-            ?.thumbnailOverlayTimeStatusRenderer?.text,
-        ),
-      percentWatched: percentFromOverlays(r),
-      thumbnailUrl: thumbs.length ? thumbs[thumbs.length - 1].url || null : null,
-    });
-  };
-
   /** @param {unknown} items */
   const consume = (items) => {
     if (!Array.isArray(items)) return;
     for (const item of items) {
       if (item && typeof item === 'object' && 'playlistVideoRenderer' in item && item.playlistVideoRenderer) {
-        pushEntryFromRenderer(item.playlistVideoRenderer);
+        const e = entryFromRenderer(item.playlistVideoRenderer);
+        if (e) entries.push(e);
       } else pushToken(tokenFromContinuationItem(item));
     }
   };
@@ -238,22 +281,7 @@ export function extractEntriesAndContinuation(json) {
     if (!node || typeof node !== 'object' || seenNodes.has(node)) return;
     seenNodes.add(node);
     const rec = /** @type {Record<string, any>} */ (node);
-    if (rec.playlistVideoListRenderer && typeof rec.playlistVideoListRenderer === 'object') {
-      consume(rec.playlistVideoListRenderer.contents);
-      pushToken(rec.playlistVideoListRenderer?.continuations?.[0]?.nextContinuationData?.continuation);
-    }
-    if (rec.appendContinuationItemsAction && typeof rec.appendContinuationItemsAction === 'object') {
-      consume(rec.appendContinuationItemsAction.continuationItems);
-    }
-    if (rec.reloadContinuationItemsCommand && typeof rec.reloadContinuationItemsCommand === 'object') {
-      consume(rec.reloadContinuationItemsCommand.continuationItems);
-    }
-    if (rec.lockupViewModel && typeof rec.lockupViewModel === 'object') {
-      const e = entryFromLockup(rec.lockupViewModel);
-      if (e) entries.push(e);
-    }
-    pushToken(rec?.nextContinuationData?.continuation);
-    pushToken(rec?.continuationCommand?.token);
+    visitPlaylistContainers(rec, entries, consume, pushToken);
     const vals = Array.isArray(rec) ? rec : Object.values(rec);
     for (const v of vals) visit(v);
   })(json);

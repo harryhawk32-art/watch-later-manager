@@ -152,6 +152,19 @@ async function uiShowControls() {
   }
 }
 
+/**
+ * Determine whether the current video has reached the auto-delete progress threshold.
+ * @param {{ ended?: boolean, currentTime: number, duration: number }} progress
+ * @param {number} ratio
+ * @returns {boolean}
+ */
+function shouldAutoAdvance(progress, ratio) {
+  const threshold = settings.autoDelPercent > 0 ? settings.autoDelPercent / 100 : 0;
+  if (threshold <= 0) return false;
+  if (threshold >= 1) return progress.ended === true || progress.currentTime >= progress.duration - 1;
+  return ratio >= threshold;
+}
+
 async function qwPoll() {
   if (!qw.active || !qw.tabId) return;
   let res;
@@ -168,10 +181,7 @@ async function qwPoll() {
   if (cur && r.videoId && r.videoId !== cur.videoId) return;
   const ratio = Math.max(0, Math.min(1, r.currentTime / r.duration));
   qwBar(ratio);
-  if (qw.doing) return;
-  const threshold = settings.autoDelPercent > 0 ? settings.autoDelPercent / 100 : 0;
-  const finished = r.ended === true || r.currentTime >= r.duration - 1;
-  if (threshold >= 1 ? finished : threshold > 0 && ratio >= threshold) playbackAction('next');
+  if (!qw.doing && shouldAutoAdvance(r, ratio)) playbackAction('next');
 }
 
 async function qwLoad() {

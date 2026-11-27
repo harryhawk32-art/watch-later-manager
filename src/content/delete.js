@@ -20,6 +20,129 @@ import { buildRemovalAction, shouldRescan } from './parser.js';
  */
 
 /**
+ * @typedef {{ entry: PlaylistEntry, attempts: number }} PoolItem
+ * @typedef {{ message: string, status: number | null }} DeleteErrorRecord
+ */
+
+/**
+ * Filter entries with an identifier and deduplicate by `setVideoId || videoId`.
+ * @param {PlaylistEntry[]} entries
+ * @returns {PlaylistEntry[]}
+ */
+function deduplicateEntries(entries) {
+  return [
+    ...new Map(entries.filter((e) => e.setVideoId || e.videoId).map((e) => [e.setVideoId || e.videoId, e])).values(),
+  ];
+}
+
+/**
+ * Slice the next batch of items from the deletion pool.
+ * @param {PoolItem[]} pool
+ * @param {number} batchSize
+ * @returns {PoolItem[]}
+ */
+function buildRemovalBatch(pool, batchSize) {
+  return pool.slice(0, batchSize);
+}
+
+/**
+ * Execute a single batch removal call against InnerTube `edit_playlist`.
+ * @param {PoolItem[]} batch
+ * @param {Record<string, unknown>} context
+ * @param {string} playlistId
+ * @returns {Promise<void>}
+ */
+async function executeRemovalBatch(batch, context, playlistId) {
+  await editPlaylist(
+    batch.map((b) => buildRemovalAction(b.entry)),
+    context,
+    playlistId,
+    'errRemoveApiFailed',
+    1,
+  );
+}
+
+/**
+ * Record successfully deleted items for undo/audit and emit a progress log.
+ * @param {PlaylistEntry[]} deleted
+ * @param {PoolItem[]} pool
+ * @param {PoolItem[]} batch
+ * @param {number} total
+ * @param {(msg: string) => void} logMsg
+ */
+function recordDeletedBatch(deleted, pool, batch, total, logMsg) {
+  deleted.push(...batch.map((b) => b.entry));
+  pool.splice(0, batch.length);
+  logMsg(
+    t('logDeleteProgress', {
+      done: deleted.length,
+      total,
+      title: deleted[deleted.length - 1].title,
+    }),
+  );
+}
+
+/**
+ * Rescan the playlist to refresh `setVideoId` values and drop missing entries as failed.
+ * @param {PoolItem[]} pool
+ * @param {string} playlistId
+ * @param {PlaylistEntry[]} failed
+ * @param {(msg: string) => void} logMsg
+ * @returns {Promise<PoolItem[]>}
+ */
+async function rescanPool(pool, playlistId, failed, logMsg) {
+  logMsg(t('logRescanning'));
+  try {
+    const fresh = await fetchAllWatchLaterEntries({ quiet: true, playlistId });
+    const byVideo = new Map(fresh.entries.map((e) => [e.videoId, e]));
+    return pool.filter((b) => {
+      const updated = byVideo.get(b.entry.videoId);
+      if (!updated) {
+        failed.push(b.entry);
+        return false;
+      }
+      b.entry = updated;
+      return true;
+    });
+  } catch (e2) {
+    const err2 = /** @type {{ message?: string }} */ (e2 || {});
+    logMsg(t('logRescanFailed', { message: err2.message || String(e2) }));
+    return pool;
+  }
+}
+
+/**
+ * Record an error attempt on every item in the batch and append to `errors`.
+ * @param {PoolItem[]} batch
+ * @param {DeleteErrorRecord[]} errors
+ * @param {unknown} err
+ * @returns {string}
+ */
+function recordErrorAttempt(batch, errors, err) {
+  const eObj = /** @type {{ message?: unknown, status?: number }} */ (err || {});
+  const message = String(eObj.message || err);
+  for (const b of batch) b.attempts += 1;
+  errors.push({ message: message.slice(0, 300), status: eObj.status || null });
+  return message;
+}
+
+/**
+ * Move an exhausted batch to `failed` and log the failure.
+ * @param {PoolItem[]} batch
+ * @param {PoolItem[]} pool
+ * @param {PlaylistEntry[]} failed
+ * @param {string} message
+ * @param {number} maxRetries
+ * @param {(msg: string) => void} logMsg
+ */
+function retireFailedBatch(batch, pool, failed, message, maxRetries, logMsg) {
+  if (!batch.every((b) => b.attempts >= maxRetries)) return;
+  failed.push(...batch.map((b) => b.entry));
+  pool.splice(0, batch.length);
+  logMsg(t('logDeleteBatchFailed', { count: failed.length, message: message.slice(0, 120) }));
+}
+
+/**
  * Delete a list of playlist entries in batches with retry and optional rescan on conflict.
  * @param {PlaylistEntry[]} entries
  * @param {{ batchSize?: number, throttleMs?: number, retryDelayMs?: number, maxRetries?: number, allowRescan?: boolean, context?: Record<string, unknown>, playlistId?: string, log?: (msg: string) => void }} [opts]
@@ -34,64 +157,28 @@ export async function deleteEntries(entries, opts = {}) {
   const context = opts.context || getClientContext();
   const playlistId = opts.playlistId || 'WL';
   const logMsg = opts.log || (() => {});
-  const unique = [
-    ...new Map(entries.filter((e) => e.setVideoId || e.videoId).map((e) => [e.setVideoId || e.videoId, e])).values(),
-  ];
+  const unique = deduplicateEntries(entries);
   /** @type {PlaylistEntry[]} */
   const deleted = [];
   /** @type {PlaylistEntry[]} */
   const failed = [];
-  /** @type {{ message: string, status: number | null }[]} */
+  /** @type {DeleteErrorRecord[]} */
   const errors = [];
   let pool = unique.map((entry) => ({ entry, attempts: 0 }));
   let rescanned = false;
 
   while (pool.length > 0) {
-    const batch = pool.slice(0, batchSize);
+    const batch = buildRemovalBatch(pool, batchSize);
     try {
-      await editPlaylist(
-        batch.map((b) => buildRemovalAction(b.entry)),
-        context,
-        playlistId,
-        'errRemoveApiFailed',
-        1,
-      );
-      deleted.push(...batch.map((b) => b.entry));
-      pool.splice(0, batch.length);
-      logMsg(
-        t('logDeleteProgress', {
-          done: deleted.length,
-          total: unique.length,
-          title: deleted[deleted.length - 1].title,
-        }),
-      );
+      await executeRemovalBatch(batch, context, playlistId);
+      recordDeletedBatch(deleted, pool, batch, unique.length, logMsg);
     } catch (err) {
-      const eObj = /** @type {{ message?: unknown, status?: number }} */ (err || {});
-      for (const b of batch) b.attempts += 1;
-      errors.push({ message: String(eObj.message || err).slice(0, 300), status: eObj.status || null });
+      const message = recordErrorAttempt(batch, errors, err);
       if (shouldRescan(err) && allowRescan && !rescanned) {
         rescanned = true;
-        logMsg(t('logRescanning'));
-        try {
-          const fresh = await fetchAllWatchLaterEntries({ quiet: true, playlistId });
-          const byVideo = new Map(fresh.entries.map((e) => [e.videoId, e]));
-          pool = pool.filter((b) => {
-            const updated = byVideo.get(b.entry.videoId);
-            if (!updated) {
-              failed.push(b.entry);
-              return false;
-            }
-            b.entry = updated;
-            return true;
-          });
-        } catch (e2) {
-          const err2 = /** @type {{ message?: string }} */ (e2 || {});
-          logMsg(t('logRescanFailed', { message: err2.message || String(e2) }));
-        }
-      } else if (batch.every((b) => b.attempts >= maxRetries)) {
-        failed.push(...batch.map((b) => b.entry));
-        pool.splice(0, batch.length);
-        logMsg(t('logDeleteBatchFailed', { count: failed.length, message: String(eObj.message || err).slice(0, 120) }));
+        pool = await rescanPool(pool, playlistId, failed, logMsg);
+      } else {
+        retireFailedBatch(batch, pool, failed, message, maxRetries, logMsg);
       }
     }
     if (pool.length > 0) await sleep(Math.max(throttleMs, batch.some((b) => b.attempts > 0) ? retryDelayMs : 0));
