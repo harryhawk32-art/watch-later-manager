@@ -65,6 +65,7 @@ All data (cached list, settings, language preference, and audit log) stays local
 ## Caveats
 
 - This extension uses YouTube's **unofficial internal API**. Changes on YouTube's side may break functionality at any time.
+- When fetching fails, the side panel displays the likely cause and (when appropriate) a **Report issue** button to open a pre-filled GitHub issue. No personal information (video IDs, titles, URLs, or emails) is included in the report.
 - **Deletion is irreversible.** Always back up your playlist using **Export** or **Export CSV** before performing bulk deletions.
 - Not affiliated with, endorsed by, or connected to YouTube or Google. Use at your own risk.
 

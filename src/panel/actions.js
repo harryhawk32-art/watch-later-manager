@@ -9,7 +9,7 @@ import { MSG } from '../shared/messages.js';
 import { CONFIG, buildExportPayload, nowIso, safeText, sleep } from '../shared/playlist.js';
 import { send } from './bridge.js';
 import { renderChannelFilter, renderList, renderStats } from './list.js';
-import { $, download, log, mk, nowStamp, setBusy, setStatus } from './log.js';
+import { $, clearFailure, download, log, mk, nowStamp, renderFailure, setBusy, setStatus } from './log.js';
 import { handleActiveVideoDeleted } from './quickwatch.js';
 import { filteredEntries, loadAudit, pushAudit, saveCache, settings, state } from './state.js';
 
@@ -43,10 +43,24 @@ export async function refresh(force) {
     renderChannelFilter();
     renderList();
     log(t('logRefreshDone', { count: res.result.entries.length, pages: res.result.scan.pagesFetched }));
-    setStatus(t('statusConnected'), 'ok');
+    if (res.failure) {
+      renderFailure(res.failure);
+    } else {
+      clearFailure();
+      setStatus(t('statusConnected'), 'ok');
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    setStatus(message, 'err');
+    const failure =
+      err && typeof err === 'object' && 'failure' in err
+        ? /** @type {{ failure?: import('../shared/types.js').FailureInfo }} */ (err).failure
+        : null;
+    if (failure) {
+      renderFailure(failure);
+    } else {
+      clearFailure();
+      setStatus(message, 'err');
+    }
     log(t('logScanFailed', { message }));
   } finally {
     setBusy(false);

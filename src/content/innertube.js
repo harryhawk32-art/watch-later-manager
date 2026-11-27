@@ -55,6 +55,16 @@ export function getSessionIndex() {
 }
 
 /**
+ * Read expected playlist video count from lifted or DOM `ytInitialData`, if available.
+ * @returns {number | null}
+ */
+export function getExpectedCountFromPage() {
+  const root = (lifted && lifted.ytInitialData) || readInitialDataFromDom();
+  if (!root || typeof root !== 'object') return null;
+  return extractPlaylistMetadata(root).reportedVideoCount;
+}
+
+/**
  * Find `browseEndpoint.params` for a playlist inside lifted or DOM `ytInitialData`.
  * @param {string} [playlistId='WL']
  * @returns {string | null}
@@ -178,7 +188,11 @@ export function selectAuthSecrets(getCookieFn) {
 /** @param {string} origin @returns {Promise<string>} */
 async function buildAuthHeader(origin) {
   const selections = selectAuthSecrets(getCookie);
-  if (selections.length === 0) throw new Error(t('errNoSapisid'));
+  if (selections.length === 0) {
+    const err = /** @type {Error & { loggedIn?: boolean }} */ (new Error(t('errNoSapisid')));
+    err.loggedIn = false;
+    throw err;
+  }
   const now = Math.floor(Date.now() / 1000);
   const tokens = [];
   for (const sel of selections) {

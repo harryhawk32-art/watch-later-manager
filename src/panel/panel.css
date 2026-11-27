@@ -138,6 +138,34 @@ summary:focus-visible {
   color: var(--wlm-danger-text);
 }
 
+.wlm-failure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--wlm-danger-text);
+  background: var(--wlm-danger-soft);
+  border-bottom: 1px solid var(--wlm-border);
+  flex-shrink: 0;
+}
+
+.wlm-failure[hidden] {
+  display: none;
+}
+
+.wlm-failure-msg {
+  flex: 1;
+  min-width: 0;
+}
+
+.wlm-failure-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
 #wlm-status-text {
   flex: 1;
   min-width: 0;

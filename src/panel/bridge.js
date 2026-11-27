@@ -87,7 +87,13 @@ export async function send(req) {
     }
   }
   const res = await sendTabWithReinject(tab.id, { source: MSG.SOURCE_WLM, playlistId: state.playlistId, ...req }, true);
-  if (!res || res.ok === false) throw new Error(res?.error || t('errEngineGeneric'));
+  if (!res || res.ok === false) {
+    const err = /** @type {Error & { failure?: import('../shared/types.js').FailureInfo }} */ (
+      new Error(res?.error || t('errEngineGeneric'))
+    );
+    if (res?.failure) err.failure = res.failure;
+    throw err;
+  }
   return res;
 }
 

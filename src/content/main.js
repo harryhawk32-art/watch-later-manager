@@ -3,6 +3,7 @@
  * @module content/main
  */
 
+import { classifyFailure } from '../shared/diagnostics.js';
 import { t } from '../shared/i18n.js';
 import { MSG, sendRuntime } from '../shared/messages.js';
 import {
@@ -23,6 +24,7 @@ import {
   ensurePlaylistOrder,
   fetchAllWatchLaterEntries,
   getClientContext,
+  getExpectedCountFromPage,
   getLiftedState,
   getSessionIndex,
   getYtcfgValue,
@@ -127,18 +129,46 @@ async function handlePing(_req, ctx) {
 }
 
 /**
+ * @param {unknown} err
+ * @param {boolean} ytcfgOk
+ * @returns {import('../shared/types.js').MessageResponse}
+ */
+function buildListFailureResponse(err, ytcfgOk) {
+  const e = /** @type {{ status?: unknown, loggedIn?: unknown, message?: unknown } | null} */ (
+    err && typeof err === 'object' ? err : null
+  );
+  const httpStatus = typeof e?.status === 'number' ? e.status : undefined;
+  const loggedIn = e?.loggedIn === false || getYtcfgValue('LOGGED_IN') === false ? false : undefined;
+  const expectedCount = getExpectedCountFromPage() ?? undefined;
+  const code = classifyFailure({ httpStatus, error: err, ytcfgOk, loggedIn, expectedCount });
+  const message = String(e?.message || err);
+  return { ok: false, error: message, failure: { code, detail: message } };
+}
+
+/**
  * @param {import('../shared/types.js').TabMessage} req
  * @param {LiftedMessageContext} ctx
  * @returns {Promise<import('../shared/types.js').MessageResponse>}
  */
 async function handleListAll(req, ctx) {
-  const result = await fetchAllWatchLaterEntries({
-    throttleMs: req.throttleMs,
-    quiet: !!req.quiet,
-    playlistId: ctx.playlistId,
-    log: progLog,
-  });
-  return { ok: true, result: { ...result, sessionIndex: getSessionIndex() ?? null } };
+  const ytcfgOk = Boolean(ctx.liftedState.hasYtcfg && getYtcfgValue('INNERTUBE_API_KEY'));
+  try {
+    const result = await fetchAllWatchLaterEntries({
+      throttleMs: req.throttleMs,
+      quiet: !!req.quiet,
+      playlistId: ctx.playlistId,
+      log: progLog,
+    });
+    const expectedCount = result.metadata?.reportedVideoCount ?? undefined;
+    const base = { ok: true, result: { ...result, sessionIndex: getSessionIndex() ?? null } };
+    if (result.entries.length === 0 && typeof expectedCount === 'number' && expectedCount > 0) {
+      const code = classifyFailure({ ytcfgOk, parsedCount: 0, expectedCount });
+      return { ...base, failure: { code, detail: `parsed 0 of ${expectedCount} expected` } };
+    }
+    return base;
+  } catch (err) {
+    return buildListFailureResponse(err, ytcfgOk);
+  }
 }
 
 /**

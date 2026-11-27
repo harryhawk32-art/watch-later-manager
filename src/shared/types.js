@@ -200,9 +200,16 @@
  */
 
 /**
+ * @typedef {object} FailureInfo
+ * @property {import('./diagnostics.js').FailureCode} code
+ * @property {string} detail
+ */
+
+/**
  * @typedef {object} MessageResponse
  * @property {boolean} ok
  * @property {string} [error]
+ * @property {FailureInfo} [failure]
  * @property {unknown} [result]
  * @property {PlaybackSession | null} [session]
  * @property {boolean} [isTarget]

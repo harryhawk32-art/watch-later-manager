@@ -164,6 +164,14 @@ export const MESSAGES = {
     statusError: 'Error: {message}',
     unhandledRejection: 'Unhandled rejection',
     logStartup: 'Watch Later Manager v{version} started.',
+
+    // Diagnostics
+    failApiShapeChanged: 'YouTube may have changed how Watch Later works. The extension needs an update.',
+    failApiRejected: 'YouTube rejected the request (HTTP {status}). Try reloading the page.',
+    failNotLoggedIn: 'YouTube sign-in could not be confirmed. Please check that you are signed in to YouTube.',
+    failNetwork: 'Network error occurred while connecting to YouTube. Please check your internet connection.',
+    failUnknown: 'An unexpected error occurred while fetching Watch Later.',
+    reportIssueBtn: 'Report issue',
   },
   ja: {
     // Panel HTML & header
@@ -319,6 +327,14 @@ export const MESSAGES = {
     statusError: 'エラー: {message}',
     unhandledRejection: '未処理の例外',
     logStartup: 'Watch Later Manager v{version} を起動しました。',
+
+    // Diagnostics
+    failApiShapeChanged: 'YouTube の「後で見る」の仕様が変更された可能性があります。拡張機能のアップデートが必要です。',
+    failApiRejected: 'YouTube がリクエストを拒否しました (HTTP {status})。ページを再読み込みしてみてください。',
+    failNotLoggedIn: 'YouTube へのログインを確認できませんでした。ログイン状態を確認してください。',
+    failNetwork: 'YouTube への接続中にネットワークエラーが発生しました。インターネット接続を確認してください。',
+    failUnknown: '「後で見る」の取得中に予期しないエラーが発生しました。',
+    reportIssueBtn: '問題を報告',
   },
 };
 
