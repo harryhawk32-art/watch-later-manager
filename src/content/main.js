@@ -30,6 +30,7 @@ import {
 } from './innertube.js';
 import { isPlaylistTargetPage } from './parser.js';
 
+/** @param {string} msg */
 function progLog(msg) {
   try {
     void sendRuntime({ source: MSG.PROGRESS, text: msg });
@@ -38,6 +39,10 @@ function progLog(msg) {
   }
 }
 
+/**
+ * @param {import('../shared/types.js').TabMessage} req
+ * @returns {Promise<import('../shared/types.js').MessageResponse>}
+ */
 async function handleMessage(req) {
   if (req.type === MSG.SHOW_CONTROLS) {
     setControlsRequested(true);

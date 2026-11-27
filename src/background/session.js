@@ -9,23 +9,8 @@ import { sleep } from '../shared/playlist.js';
 import { engineRequest, readPoolCache, refreshPoolCache, writePoolCache } from './engine.js';
 
 /**
- * @typedef {import('../shared/csv.js').PlaylistEntry} PlaylistEntry
- */
-
-/**
- * @typedef {object} PlaybackSession
- * @property {boolean} active
- * @property {PlaylistEntry[]} queue
- * @property {PlaylistEntry[]} pool
- * @property {number} index
- * @property {string} playlistId
- * @property {number | string | null | undefined} [sessionIndex]
- * @property {boolean} [fromCache]
- * @property {boolean} [alwaysRandom]
- * @property {Array<Record<string, unknown>>} [audit]
- * @property {boolean} [pending]
- * @property {string | null} [navigationPending]
- * @property {{ queue: PlaylistEntry[], index: number }} [next]
+ * @typedef {import('../shared/types.js').WatchLaterEntry} PlaylistEntry
+ * @typedef {import('../shared/types.js').PlaybackSession} PlaybackSession
  */
 
 /** @param {number} tabId */
@@ -94,8 +79,10 @@ export async function bootstrapPlayback(tabId, previous, videoId, action) {
     }
   }
   const cached = await readPoolCache(playlistId, sessionIndex);
-  let pool = cached?.entries || null;
-  const fromCache = !!pool && (!videoId || pool.some((entry) => entry.videoId === videoId));
+  const cachedPool = cached?.entries || null;
+  const fromCache = !!cachedPool && (!videoId || cachedPool.some((entry) => entry.videoId === videoId));
+  /** @type {PlaylistEntry[]} */
+  let pool = cachedPool || [];
   if (fromCache) {
     void refreshPoolCache(tabId, playlistId, sessionIndex); // Return cached list immediately, refresh in background.
   } else {
@@ -163,6 +150,7 @@ export async function assertCurrentVideo(tabId, entry) {
  * @returns {Promise<{ entry: PlaylistEntry, confirmedAbsent: boolean }>}
  */
 export async function deleteWithRecovery(tabId, session, entry) {
+  /** @param {PlaylistEntry} target */
   const attempt = async (target) => {
     await assertCurrentVideo(tabId, target);
     const response = await engineRequest(tabId, {
@@ -171,7 +159,7 @@ export async function deleteWithRecovery(tabId, session, entry) {
       entries: [target],
       opts: { batchSize: 1, throttleMs: 0, maxRetries: 1, allowRescan: false },
     });
-    if (!response.result?.deleted?.some((e) => e.videoId === target.videoId)) {
+    if (!response.result?.deleted?.some((/** @type {PlaylistEntry} */ e) => e.videoId === target.videoId)) {
       throw new Error(response.result?.errors?.at(-1)?.message || t('errDeleteNoConfirm'));
     }
   };
@@ -199,11 +187,13 @@ export async function deleteWithRecovery(tabId, session, entry) {
       throw new Error(t('errRescanVerifyFailed'));
     }
     await assertCurrentVideo(tabId, entry);
-    session.pool = snapshot.entries;
-    const byVideo = new Map(snapshot.entries.map((e) => [e.videoId, e]));
+    /** @type {PlaylistEntry[]} */
+    const freshEntries = snapshot.entries;
+    session.pool = freshEntries;
+    const byVideo = new Map(freshEntries.map((e) => [e.videoId, e]));
     session.queue = session.queue.map((e) => byVideo.get(e.videoId) || e);
     await saveSession(tabId, session);
-    const matches = snapshot.entries.filter((e) => e.videoId === entry.videoId);
+    const matches = freshEntries.filter((e) => e.videoId === entry.videoId);
     if (!matches.length) return { entry, confirmedAbsent: true };
     const target = matches.find((e) => e.setVideoId && e.setVideoId === entry.setVideoId) || matches[0];
     if (matches.length > 1 && (!target.setVideoId || !matches.some((e) => e.setVideoId === entry.setVideoId))) {

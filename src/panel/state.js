@@ -6,47 +6,12 @@
 import { DEFAULT_SETTINGS, filterEntries, nowIso, safeText } from '../shared/playlist.js';
 
 /**
- * @typedef {import('../shared/csv.js').PlaylistEntry} PlaylistEntry
- * @typedef {import('../shared/playlist.js').WatchLaterSettings} WatchLaterSettings
- */
-
-/**
- * @typedef {WatchLaterSettings & {
- *   filter: 'all' | 'unwatched' | 'watched',
- *   channel: string,
- *   query: string,
- *   alwaysRandom: boolean,
- *   otherPlaylists: boolean,
- * }} PanelSettings
- */
-
-/**
- * @typedef {object} PanelState
- * @property {PlaylistEntry[]} entries
- * @property {Record<string, unknown> | null} meta
- * @property {Record<string, unknown> | null} sortState
- * @property {boolean} busy
- * @property {string} playlistId
- */
-
-/**
- * @typedef {object} QuickWatchState
- * @property {PlaylistEntry[]} queue
- * @property {number} index
- * @property {boolean} active
- * @property {boolean} doing
- * @property {ReturnType<typeof setInterval> | null} timer
- * @property {number | null} tabId
- * @property {string} playlistId
- */
-
-/**
- * @typedef {object} AuditEntry
- * @property {string} at
- * @property {string} action
- * @property {string} videoId
- * @property {string | null | undefined} [setVideoId]
- * @property {string} title
+ * @typedef {import('../shared/types.js').WatchLaterEntry} PlaylistEntry
+ * @typedef {import('../shared/types.js').WatchLaterSettings} WatchLaterSettings
+ * @typedef {import('../shared/types.js').PanelSettings} PanelSettings
+ * @typedef {import('../shared/types.js').PanelState} PanelState
+ * @typedef {import('../shared/types.js').QuickWatchState} QuickWatchState
+ * @typedef {import('../shared/types.js').AuditEntry} AuditEntry
  */
 
 export const STORAGE_KEYS = Object.freeze({
@@ -90,10 +55,9 @@ export const qw = {
 };
 
 /**
- * @template T
  * @param {string} key
- * @param {T} fallback
- * @returns {T}
+ * @param {unknown} fallback
+ * @returns {unknown}
  */
 function readJson(key, fallback) {
   try {
@@ -123,7 +87,7 @@ function writeJson(key, value) {
 export function loadSettings() {
   const raw = readJson(STORAGE_KEYS.SETTINGS_KEY, null);
   if (!raw || typeof raw !== 'object') return { ...PANEL_DEFAULT_SETTINGS };
-  const loaded = { ...PANEL_DEFAULT_SETTINGS, ...raw };
+  const loaded = { ...PANEL_DEFAULT_SETTINGS, .../** @type {Partial<PanelSettings>} */ (raw) };
   if (!['all', 'unwatched', 'watched'].includes(loaded.filter)) loaded.filter = 'all';
   if (typeof loaded.channel !== 'string') loaded.channel = '';
   return loaded;
@@ -141,8 +105,11 @@ export function saveSettings() {
  * @returns {{ entries: PlaylistEntry[], metadata?: Record<string, unknown> | null, sortState?: Record<string, unknown> | null, savedAt?: string } | null}
  */
 export function loadCache() {
-  const data = readJson(STORAGE_KEYS.CACHE_KEY, null);
-  return data && Array.isArray(data.entries) ? data : null;
+  const data =
+    /** @type {{ entries?: PlaylistEntry[], metadata?: Record<string, unknown> | null, sortState?: Record<string, unknown> | null, savedAt?: string } | null} */ (
+      readJson(STORAGE_KEYS.CACHE_KEY, null)
+    );
+  return data && Array.isArray(data.entries) ? { ...data, entries: data.entries } : null;
 }
 
 /**
@@ -163,7 +130,7 @@ export function saveCache() {
  */
 export function loadAudit() {
   const arr = readJson(STORAGE_KEYS.AUDIT_KEY, []);
-  return Array.isArray(arr) ? arr : [];
+  return Array.isArray(arr) ? /** @type {AuditEntry[]} */ (arr) : [];
 }
 
 /**

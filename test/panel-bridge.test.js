@@ -6,11 +6,11 @@ let activeChrome = null;
 
 globalThis.chrome = /** @type {any} */ ({
   tabs: {
-    query: (...args) => activeChrome.tabs.query(...args),
-    sendMessage: (...args) => activeChrome.tabs.sendMessage(...args),
+    query: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.query(...args),
+    sendMessage: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.sendMessage(...args),
   },
   scripting: {
-    executeScript: (...args) => activeChrome.scripting.executeScript(...args),
+    executeScript: (/** @type {unknown[]} */ ...args) => activeChrome.scripting.executeScript(...args),
   },
 });
 
@@ -38,7 +38,9 @@ test('bridge.send: sends message to active YouTube tab and returns response', as
   const sent = [];
   activeChrome = {
     tabs: {
+      /** @param {{ active?: boolean }} q */
       query: async (q) => (q.active ? [{ id: 10, url: 'https://www.youtube.com/playlist?list=WL' }] : []),
+      /** @param {number} tabId @param {unknown} payload */
       sendMessage: async (tabId, payload) => {
         sent.push([tabId, payload]);
         return { ok: true, pong: true };
@@ -58,8 +60,10 @@ test('bridge.send: falls back to any open YouTube tab when active tab is not You
   resetState();
   activeChrome = {
     tabs: {
+      /** @param {{ active?: boolean }} q */
       query: async (q) =>
         q.active ? [{ id: 1, url: 'https://example.com' }] : [{ id: 22, url: 'https://www.youtube.com/watch?v=abc' }],
+      /** @param {number} tabId */
       sendMessage: async (tabId) => ({ ok: true, tabId }),
     },
     scripting: { executeScript: async () => [] },
@@ -88,6 +92,7 @@ test('bridge.send: updates state.playlistId from tab URL on PING/LIST_ALL when o
   activeChrome = {
     tabs: {
       query: async () => [{ id: 5, url: 'https://www.youtube.com/playlist?list=PL12345' }],
+      /** @param {number} _id @param {unknown} payload */
       sendMessage: async (_id, payload) => {
         payloads.push(payload);
         return { ok: true };
@@ -120,6 +125,7 @@ test('bridge.send: reinjects content scripts on first sendMessage failure and su
       },
     },
     scripting: {
+      /** @param {unknown} req */
       executeScript: async (req) => {
         executed.push(req);
         return [];

@@ -3,11 +3,15 @@
  */
 import { URL } from 'node:url';
 
+/** @typedef {Record<string, any>} StubElement */
+
 export function createStubElement(tag = 'div') {
+  /** @type {Map<string, Function[]>} */
   const listeners = new Map();
   const attributes = new Map();
-  /** @type {any[]} */
+  /** @type {StubElement[]} */
   const children = [];
+  /** @type {StubElement} */
   const el = {
     tagName: tag.toUpperCase(),
     id: '',
@@ -30,21 +34,25 @@ export function createStubElement(tag = 'div') {
     getBoundingClientRect() {
       return { ...el._rect };
     },
+    /** @param {string} name @param {unknown} value */
     setAttribute(name, value) {
       attributes.set(name, String(value));
     },
+    /** @param {string} name */
     hasAttribute(name) {
       return attributes.has(name);
     },
+    /** @param {StubElement} child */
     appendChild(child) {
       child.parentElement = el;
       child.isConnected = el.isConnected;
       children.push(child);
       return child;
     },
+    /** @param {unknown[]} nodes */
     append(...nodes) {
       for (const n of nodes) {
-        if (n && typeof n === 'object') el.appendChild(n);
+        if (n && typeof n === 'object') el.appendChild(/** @type {StubElement} */ (n));
       }
     },
     remove() {
@@ -56,10 +64,13 @@ export function createStubElement(tag = 'div') {
       el.parentElement = null;
     },
     click() {},
+    /** @param {string} type @param {Function} fn */
     addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
+      const list = listeners.get(type) || [];
+      list.push(fn);
+      listeners.set(type, list);
     },
+    /** @param {string} selector */
     querySelectorAll(selector) {
       if (selector === 'button') {
         return children.filter((c) => c.tagName === 'BUTTON');
@@ -93,51 +104,62 @@ export function installDomStub(initialUrl = 'https://www.youtube.com/watch?v=vid
   body.isConnected = true;
 
   const origAppendChild = body.appendChild.bind(body);
+  /** @param {StubElement} child */
   body.appendChild = (child) => {
     const res = origAppendChild(child);
     if (child.id) idMap.set(child.id, child);
     return res;
   };
 
+  /** @type {Record<string, any>} */
   const doc = {
     hidden: false,
     cookie: 'SAPISID=test-sapisid-secret',
     documentElement,
     body,
+    /** @param {string} tag */
     createElement(tag) {
       return createStubElement(tag);
     },
+    /** @param {string} id */
     getElementById(id) {
       if (idMap.has(id)) {
         const el = idMap.get(id);
         if (el.isConnected) return el;
         idMap.delete(id);
       }
-      return body._children.find((c) => c.id === id) || null;
+      return body._children.find((/** @type {Record<string, any>} */ c) => c.id === id) || null;
     },
+    /** @param {string} selector */
     querySelector(selector) {
       if (selectorMap.has(selector)) return selectorMap.get(selector);
       if (selector.startsWith('#')) return doc.getElementById(selector.slice(1));
       return null;
     },
+    /** @param {string} selector */
     querySelectorAll(selector) {
       if (selector === '#wlm-player-controls') {
-        return body._children.filter((c) => c.id === 'wlm-player-controls');
+        return body._children.filter((/** @type {Record<string, any>} */ c) => c.id === 'wlm-player-controls');
       }
       return [];
     },
     addEventListener() {},
   };
 
+  /** @type {Record<string, any>} */
   const win = {
     __wlmEngineLoaded: false,
+    /** @param {string} type @param {Function} fn */
     addEventListener(type, fn) {
-      if (!windowListeners.has(type)) windowListeners.set(type, []);
-      windowListeners.get(type).push(fn);
+      const list = windowListeners.get(type) || [];
+      list.push(fn);
+      windowListeners.set(type, list);
     },
+    /** @param {unknown} data */
     postMessage(data) {
       postedMessages.push(data);
     },
+    /** @param {unknown} data @param {unknown} [source=win] */
     dispatchMessage(data, source = win) {
       for (const fn of windowListeners.get('message') || []) {
         fn({ data, source });
@@ -150,6 +172,7 @@ export function installDomStub(initialUrl = 'https://www.youtube.com/watch?v=vid
     origin: url.origin,
     pathname: url.pathname,
     search: url.search,
+    /** @param {string} nextUrl */
     setUrl(nextUrl) {
       const u = new URL(nextUrl);
       loc.href = u.href;

@@ -13,7 +13,7 @@ import {
   readInitialDataFromDom,
 } from './parser.js';
 
-/** @typedef {{ ytcfg?: Record<string, unknown>, ytInitialData?: Record<string, unknown> | null }} LiftedPayload */
+/** @typedef {import('../shared/types.js').LiftedPayload} LiftedPayload */
 /** @typedef {{ label: string, secret: string }} AuthSecret */
 
 /** @type {LiftedPayload | null} */
@@ -137,6 +137,7 @@ export function getClientContext() {
   return { client };
 }
 
+/** @param {string} name @returns {string} */
 function getCookie(name) {
   const key = `${name}=`;
   for (const part of document.cookie.split(';')) {
@@ -146,6 +147,7 @@ function getCookie(name) {
   return '';
 }
 
+/** @param {string} input @returns {Promise<string>} */
 async function sha1Hex(input) {
   const buffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(input));
   return Array.from(new Uint8Array(buffer))
@@ -173,6 +175,7 @@ export function selectAuthSecrets(getCookieFn) {
   return selections;
 }
 
+/** @param {string} origin @returns {Promise<string>} */
 async function buildAuthHeader(origin) {
   const selections = selectAuthSecrets(getCookie);
   if (selections.length === 0) throw new Error(t('errNoSapisid'));
@@ -269,6 +272,7 @@ export async function fetchAllWatchLaterEntries(opts = {}) {
   const entries = [];
   const seenKeys = new Set();
   const seenTokens = new Set();
+  /** @param {import('../shared/types.js').WatchLaterEntry[]} list */
   const pushUnique = (list) => {
     let added = 0;
     for (const e of list) {

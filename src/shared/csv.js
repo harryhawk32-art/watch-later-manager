@@ -4,16 +4,7 @@
  */
 
 /**
- * @typedef {object} PlaylistEntry
- * @property {string} videoId
- * @property {string | null} [setVideoId]
- * @property {string} [title]
- * @property {string} [channelName]
- * @property {string} [channelId]
- * @property {string} [publishedTimeText]
- * @property {string} [lengthText]
- * @property {number | null} [percentWatched]
- * @property {string | null} [thumbnailUrl]
+ * @typedef {import('./types.js').WatchLaterEntry} PlaylistEntry
  */
 
 /**

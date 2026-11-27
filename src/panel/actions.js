@@ -14,7 +14,8 @@ import { handleActiveVideoDeleted } from './quickwatch.js';
 import { filteredEntries, loadAudit, pushAudit, saveCache, settings, state } from './state.js';
 
 /**
- * @typedef {import('../shared/csv.js').PlaylistEntry} PlaylistEntry
+ * @typedef {import('../shared/types.js').WatchLaterEntry} PlaylistEntry
+ * @typedef {import('../shared/types.js').DeleteResult} DeleteResult
  */
 
 /** @type {PlaylistEntry | null} */
@@ -67,6 +68,9 @@ function hideUndoToast() {
   undoState = null;
 }
 
+/**
+ * @param {PlaylistEntry} entry
+ */
 function showUndoToast(entry) {
   undoState = { ...entry };
   const toast = /** @type {HTMLElement | null} */ (document.querySelector('#wlm-undo'));
@@ -99,6 +103,10 @@ async function undoDelete() {
   }
 }
 
+/**
+ * @param {DeleteResult} res
+ * @param {string} label
+ */
 function applyResults(res, label) {
   const removed = new Set(res.deleted.map((e) => e.videoId));
   if (res.deleted.length > 0) {
@@ -180,6 +188,7 @@ export function exportAudit() {
  */
 export async function handleCsvImportFile(file) {
   const statusEl = $('wlm-import-status');
+  /** @param {string} text */
   const showImportStatus = (text) => {
     if (!statusEl) return;
     statusEl.textContent = text;

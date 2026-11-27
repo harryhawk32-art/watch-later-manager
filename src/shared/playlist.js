@@ -6,33 +6,10 @@
 import { t } from './i18n.js';
 
 /**
- * @typedef {import('./csv.js').PlaylistEntry} PlaylistEntry
- */
-
-/**
- * @typedef {object} WatchLaterSettings
- * @property {number} batchSize
- * @property {number} throttleMs
- * @property {number} scanThrottleMs
- * @property {number} retryDelayMs
- * @property {number} maxRetries
- * @property {number} autoDelPercent
- */
-
-/**
- * @typedef {object} FilterOptions
- * @property {'all' | 'unwatched' | 'watched'} [filter]
- * @property {number} [maxLenMin]
- * @property {number} [autoDelPercent]
- * @property {string} [query]
- * @property {string} [channel]
- */
-
-/**
- * @typedef {object} PlaylistStats
- * @property {number} total
- * @property {number} unwatched
- * @property {number} watched
+ * @typedef {import('./types.js').WatchLaterEntry} PlaylistEntry
+ * @typedef {import('./types.js').WatchLaterSettings} WatchLaterSettings
+ * @typedef {import('./types.js').FilterOptions} FilterOptions
+ * @typedef {import('./types.js').PlaylistStats} PlaylistStats
  */
 
 /**
@@ -140,8 +117,8 @@ export function parseLenSec(text) {
  * @returns {PlaylistEntry[]}
  */
 export function filterEntries(entries, f) {
-  const maxLenSec = f.maxLenMin > 0 ? f.maxLenMin * 60 : null;
-  const threshold = f.autoDelPercent > 0 ? f.autoDelPercent / 100 : 0.9;
+  const maxLenSec = typeof f.maxLenMin === 'number' && f.maxLenMin > 0 ? f.maxLenMin * 60 : null;
+  const threshold = typeof f.autoDelPercent === 'number' && f.autoDelPercent > 0 ? f.autoDelPercent / 100 : 0.9;
   const q = String(f.query || '')
     .trim()
     .toLowerCase();
@@ -149,9 +126,9 @@ export function filterEntries(entries, f) {
   return entries.filter((e) => {
     if (f.filter === 'unwatched') {
       const p = e.percentWatched;
-      if (p !== null && p > 0) return false;
+      if (typeof p === 'number' && p > 0) return false;
     } else if (f.filter === 'watched') {
-      if (!(e.percentWatched !== null && e.percentWatched >= threshold * 100)) return false;
+      if (!(typeof e.percentWatched === 'number' && e.percentWatched >= threshold * 100)) return false;
     }
     if (channel) {
       if ((e.channelName ? String(e.channelName).trim() : '') !== channel) return false;
@@ -180,7 +157,7 @@ export function computeStats(entries, autoDelPercent = 100) {
   for (const e of entries) {
     const p = e.percentWatched;
     if (p === null || p === 0) unwatched += 1;
-    else if (p >= threshold * 100) watched += 1;
+    else if (typeof p === 'number' && p >= threshold * 100) watched += 1;
   }
   return { total: entries.length, unwatched, watched };
 }

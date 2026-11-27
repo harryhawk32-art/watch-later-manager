@@ -12,7 +12,8 @@ import { $, log, setStatus } from './log.js';
 import { filteredEntries, loadAudit, qw, saveAudit, saveCache, saveSettings, settings, state } from './state.js';
 
 /**
- * @typedef {import('../shared/csv.js').PlaylistEntry} PlaylistEntry
+ * @typedef {import('../shared/types.js').WatchLaterEntry} PlaylistEntry
+ * @typedef {import('../shared/types.js').PlaybackSession} PlaybackSession
  */
 
 /**
@@ -91,7 +92,7 @@ export async function playbackRequest(command, extra = {}) {
 
 /**
  * Synchronize panel Quick Watch state with a background playback session.
- * @param {any} session
+ * @param {PlaybackSession | null | undefined} session
  * @param {number} tabId
  */
 export function syncPlayback(session, tabId) {
@@ -130,7 +131,7 @@ export async function playbackAction(action) {
   qw.doing = true;
   try {
     const res = await playbackRequest('action', { action });
-    syncPlayback(res.session, qw.tabId);
+    if (qw.tabId !== null) syncPlayback(res.session, qw.tabId);
     log(qw.active ? t('logPlaying', { title: qwCurrent()?.title }) : t('qwQueueDone'));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -238,6 +239,7 @@ export async function closeQuickwatch(returnToPlaylist = true) {
   }
 }
 
+/** @param {string} videoId */
 function ensureVisibleInList(videoId) {
   if (filterEntries(state.entries, settings).some((x) => x.videoId === videoId)) return;
   settings.filter = 'all';
@@ -290,6 +292,10 @@ export function openQuickwatchAt(i) {
   void openQuickwatchWithQueue(queue, start);
 }
 
+/**
+ * @param {PlaylistEntry[]} queue
+ * @param {number} startIndex
+ */
 async function openQuickwatchWithQueue(queue, startIndex) {
   qw.queue = queue;
   qw.index = startIndex;

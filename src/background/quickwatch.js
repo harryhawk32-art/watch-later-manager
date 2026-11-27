@@ -17,7 +17,8 @@ import {
 } from './session.js';
 
 /**
- * @typedef {import('./session.js').PlaybackSession} PlaybackSession
+ * @typedef {import('../shared/types.js').PlaybackSession} PlaybackSession
+ * @typedef {import('../shared/types.js').WatchLaterEntry} WatchLaterEntry
  */
 
 /**
@@ -66,8 +67,10 @@ export async function playbackAction(tabId, action) {
         });
         const snapshot = fresh.result;
         if (Array.isArray(snapshot?.entries) && snapshot.entries.length) {
-          const byVideo = new Map(snapshot.entries.map((e) => [e.videoId, e]));
-          session.pool = snapshot.entries;
+          /** @type {WatchLaterEntry[]} */
+          const freshEntries = snapshot.entries;
+          const byVideo = new Map(freshEntries.map((e) => [e.videoId, e]));
+          session.pool = freshEntries;
           session.queue = session.queue.map((e) => byVideo.get(e.videoId) || e);
           session.sessionIndex = snapshot.sessionIndex ?? session.sessionIndex;
           current = session.queue[session.index] || current;

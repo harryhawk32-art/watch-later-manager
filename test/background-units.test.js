@@ -7,22 +7,22 @@ let activeChrome = null;
 globalThis.chrome = /** @type {any} */ ({
   storage: {
     local: {
-      get: (...args) => activeChrome.storage.local.get(...args),
-      set: (...args) => activeChrome.storage.local.set(...args),
-      remove: (...args) => activeChrome.storage.local.remove(...args),
+      get: (/** @type {unknown[]} */ ...args) => activeChrome.storage.local.get(...args),
+      set: (/** @type {unknown[]} */ ...args) => activeChrome.storage.local.set(...args),
+      remove: (/** @type {unknown[]} */ ...args) => activeChrome.storage.local.remove(...args),
     },
   },
   runtime: {
-    sendMessage: (...args) => activeChrome.runtime.sendMessage(...args),
+    sendMessage: (/** @type {unknown[]} */ ...args) => activeChrome.runtime.sendMessage(...args),
   },
   scripting: {
-    executeScript: (...args) => activeChrome.scripting.executeScript(...args),
+    executeScript: (/** @type {unknown[]} */ ...args) => activeChrome.scripting.executeScript(...args),
   },
   tabs: {
-    get: (...args) => activeChrome.tabs.get(...args),
-    update: (...args) => activeChrome.tabs.update(...args),
-    reload: (...args) => activeChrome.tabs.reload(...args),
-    sendMessage: (...args) => activeChrome.tabs.sendMessage(...args),
+    get: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.get(...args),
+    update: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.update(...args),
+    reload: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.reload(...args),
+    sendMessage: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.sendMessage(...args),
   },
 });
 
@@ -59,55 +59,64 @@ function setupChrome(opts = {}, store = {}) {
   activeChrome = {
     storage: {
       local: {
+        /** @param {string} key */
         get: async (key) => ({ [key]: structuredClone(store[key]) }),
+        /** @param {Record<string, unknown>} obj */
         set: async (obj) => Object.assign(store, structuredClone(obj)),
+        /** @param {string} key */
         remove: async (key) => {
           delete store[key];
         },
       },
     },
     runtime: {
+      /** @param {unknown} msg */
       sendMessage: async (msg) => {
         calls.push(['runtime', msg]);
         return { ok: true };
       },
     },
     scripting: {
+      /** @param {{ func?: { name?: string }, args?: any[] }} req */
       executeScript: async (req) => {
         const name = req.func?.name;
         if (name === 'clickYoutubeLink') {
-          calls.push(['spa', req.args[0]]);
+          calls.push(['spa', req.args?.[0]]);
           if (opts.spaReturnsFalse) return [{ result: false }];
           if (opts.spaThrows) throw new Error('SPA script error');
           if (!opts.spaNoPlay) {
-            playingId = req.args[0];
+            playingId = req.args?.[0];
             tabUrl = `https://www.youtube.com/watch?v=${playingId}`;
           }
           return [{ result: true }];
         }
         if (name === 'confirmYoutubePlayback') {
-          calls.push(['confirm', req.args[0]]);
+          calls.push(['confirm', req.args?.[0]]);
           if (opts.neverPlay) return [{ result: false }];
-          return [{ result: playingId === req.args[0] }];
+          return [{ result: playingId === req.args?.[0] }];
         }
         // assertCurrentVideo inline func
         return [{ result: opts.playerVideoId ?? playingId }];
       },
     },
     tabs: {
+      /** @param {number} id */
       get: async (id) => {
         if (opts.missingTab) throw new Error(`No tab ${id}`);
         return { id, url: tabUrl };
       },
+      /** @param {number} _id @param {{ url: string }} info */
       update: async (_id, { url }) => {
         calls.push(['tabs.update', url]);
         tabUrl = url;
         if (!opts.neverPlay) playingId = new URL(url).searchParams.get('v');
       },
+      /** @param {number} id */
       reload: async (id) => {
         calls.push(['tabs.reload', id]);
         if (!opts.neverPlay) playingId = new URL(tabUrl).searchParams.get('v');
       },
+      /** @param {number} id @param {Record<string, any>} msg */
       sendMessage: async (id, msg) => {
         calls.push(['tabs.sendMessage', id, msg.type]);
         if (msg.type === MSG.PING) {
@@ -144,7 +153,7 @@ function setupChrome(opts = {}, store = {}) {
     },
   };
 
-  return { calls, store, setTabUrl: (u) => (tabUrl = u) };
+  return { calls, store, setTabUrl: (/** @type {string} */ u) => (tabUrl = u) };
 }
 
 test('handlePlaybackMessage: validates tabId, delegates get/start/stop/settings/navigate, and rejects unknown', async () => {

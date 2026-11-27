@@ -10,19 +10,19 @@ let activeChrome = null;
 globalThis.chrome = /** @type {any} */ ({
   storage: {
     local: {
-      get: (...args) => activeChrome.storage.local.get(...args),
-      set: (...args) => activeChrome.storage.local.set(...args),
-      remove: (...args) => activeChrome.storage.local.remove(...args),
+      get: (/** @type {unknown[]} */ ...args) => activeChrome.storage.local.get(...args),
+      set: (/** @type {unknown[]} */ ...args) => activeChrome.storage.local.set(...args),
+      remove: (/** @type {unknown[]} */ ...args) => activeChrome.storage.local.remove(...args),
     },
   },
   runtime: {
     onMessage: {
-      addListener: (fn) => {
+      addListener: (/** @type {(msg: any, sender: any, reply: (res: any) => void) => boolean | void} */ fn) => {
         messageListener = fn;
       },
     },
-    sendMessage: (...args) => activeChrome.runtime.sendMessage(...args),
-    getURL: (p) => `chrome-extension://test/${p}`,
+    sendMessage: (/** @type {unknown[]} */ ...args) => activeChrome.runtime.sendMessage(...args),
+    getURL: (/** @type {string} */ p) => `chrome-extension://test/${p}`,
   },
   sidePanel: {
     setPanelBehavior: async () => {},
@@ -31,15 +31,15 @@ globalThis.chrome = /** @type {any} */ ({
     onClicked: { addListener: () => {} },
   },
   scripting: {
-    executeScript: (...args) => activeChrome.scripting.executeScript(...args),
+    executeScript: (/** @type {unknown[]} */ ...args) => activeChrome.scripting.executeScript(...args),
   },
   tabs: {
     onUpdated: { addListener: () => {} },
     onRemoved: { addListener: () => {} },
-    get: (...args) => activeChrome.tabs.get(...args),
-    update: (...args) => activeChrome.tabs.update(...args),
-    reload: (...args) => activeChrome.tabs.reload(...args),
-    sendMessage: (...args) => activeChrome.tabs.sendMessage(...args),
+    get: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.get(...args),
+    update: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.update(...args),
+    reload: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.reload(...args),
+    sendMessage: (/** @type {unknown[]} */ ...args) => activeChrome.tabs.sendMessage(...args),
     create: async () => ({}),
   },
 });
@@ -70,7 +70,7 @@ function harness(options = {}, store = {}) {
   const calls = [];
   /** @type {Array<any[]>} */
   const deletionRequests = [];
-  const entries = (options.initialIds || ['a', 'b', 'c']).map((videoId) => ({
+  const entries = (options.initialIds || ['a', 'b', 'c']).map((/** @type {string} */ videoId) => ({
     videoId,
     setVideoId: videoId,
     title: videoId,
@@ -80,8 +80,11 @@ function harness(options = {}, store = {}) {
   activeChrome = {
     storage: {
       local: {
+        /** @param {string} key */
         get: async (key) => ({ [key]: structuredClone(store[key]) }),
+        /** @param {Record<string, unknown>} value */
         set: async (value) => Object.assign(store, structuredClone(value)),
+        /** @param {string} key */
         remove: async (key) => {
           delete store[key];
         },
@@ -93,29 +96,32 @@ function harness(options = {}, store = {}) {
       },
     },
     scripting: {
+      /** @param {{ func: Function, args?: any[] }} request */
       executeScript: async (request) => {
         functions[request.func?.name] = request.func;
         if (request.func?.name === 'clickYoutubeLink') {
-          calls.push(['spa', request.args[0]]);
+          calls.push(['spa', request.args?.[0]]);
           if (options.navigationFail) throw new Error('Navigation failed');
           if (options.spaFail) return [{ result: false }];
-          video = request.args[0];
+          video = request.args?.[0];
           tabUrl = `https://www.youtube.com/watch?v=${video}`;
           if (!options.urlOnly) playingVideo = video;
           return [{ result: true }];
         }
         if (request.func?.name === 'confirmYoutubePlayback') {
-          calls.push(['confirm', request.args[0]]);
-          return [{ result: !options.neverPlay && playingVideo === request.args[0] }];
+          calls.push(['confirm', request.args?.[0]]);
+          return [{ result: !options.neverPlay && playingVideo === request.args?.[0] }];
         }
         return [{ result: playingVideo }];
       },
     },
     tabs: {
+      /** @param {number} id */
       get: async (id) => {
         if (!exists) throw new Error('No tab with id: 7');
         return { id, url: tabUrl };
       },
+      /** @param {number} id @param {{ url: string }} info */
       update: async (id, { url }) => {
         calls.push(['reload', url]);
         if (options.navigationFail) throw new Error('No tab with id: 7');
@@ -127,6 +133,7 @@ function harness(options = {}, store = {}) {
         calls.push(['reload-current']);
         if (!options.neverPlay) playingVideo = video;
       },
+      /** @param {number} id @param {Record<string, any>} message */
       sendMessage: async (id, message) => {
         calls.push([message.type, id]);
         if (message.type === 'wlm-listAll') {
@@ -134,7 +141,10 @@ function harness(options = {}, store = {}) {
           let snapshot = options.entries || liveEntries;
           if (options.recoveredEntries && deletionRequests.length) snapshot = options.recoveredEntries;
           if (options.refreshIds && deletionRequests.length) {
-            snapshot = snapshot.map((e) => ({ ...e, setVideoId: `${e.setVideoId}-fresh` }));
+            snapshot = snapshot.map((/** @type {Record<string, unknown>} */ e) => ({
+              ...e,
+              setVideoId: `${e.setVideoId}-fresh`,
+            }));
           }
           return {
             ok: true,
@@ -157,7 +167,10 @@ function harness(options = {}, store = {}) {
             throw new Error('削除応答の接続が切れました');
           }
           if (!fail) {
-            liveEntries = liveEntries.filter((e) => !message.entries.some((removed) => removed.videoId === e.videoId));
+            liveEntries = liveEntries.filter(
+              (/** @type {{ videoId: string }} */ e) =>
+                !message.entries.some((/** @type {{ videoId: string }} */ removed) => removed.videoId === e.videoId),
+            );
           }
           return {
             ok: true,
@@ -201,6 +214,7 @@ function harness(options = {}, store = {}) {
         tabId: 7,
         session: { queue: entries, pool: entries, index: 0, playlistId: 'WL', alwaysRandom: false },
       }),
+    /** @param {string} action */
     action: (action, id = 7) => message({ source: 'wlm-ui', action }, { tab: { id } }),
     get: () => message({ source: 'wlm-playback-request', command: 'get', tabId: 7 }),
   };

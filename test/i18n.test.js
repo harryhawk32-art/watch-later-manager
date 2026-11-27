@@ -12,6 +12,7 @@ test('i18n.js: en and ja dictionaries have identical key sets', () => {
 });
 
 test('i18n.js: every message value is a non-empty string with matching placeholders', () => {
+  /** @param {string} s */
   const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
   for (const key of Object.keys(i18n.MESSAGES.en)) {
     const enVal = i18n.MESSAGES.en[key];

@@ -21,7 +21,13 @@ const { ensureLifted, fetchAllWatchLaterEntries, getLiftedState, setLiftedPayloa
   await import('../src/content/innertube.js');
 const { deleteEntries } = await import('../src/content/delete.js');
 
+/**
+ * @param {string[]} videoIds
+ * @param {string | null} [nextToken=null]
+ * @param {Record<string, unknown>} [extra={}]
+ */
 function makeBrowseResponse(videoIds, nextToken = null, extra = {}) {
+  /** @type {Array<Record<string, unknown>>} */
   const items = videoIds.map((id) => ({
     playlistVideoRenderer: {
       videoId: id,
@@ -218,7 +224,7 @@ test('deleteEntries: partial failure moves failing batch to failed after maxRetr
   setLiftedPayload({ ytcfg: { INNERTUBE_API_KEY: 'key123' } });
   activeFetch = async (_url, init) => {
     const body = JSON.parse(init.body);
-    if (body.actions.some((a) => a.setVideoId === 'sa')) {
+    if (body.actions.some((/** @type {{ setVideoId?: string }} */ a) => a.setVideoId === 'sa')) {
       return { ok: true, json: async () => ({ status: 'STATUS_FAILED' }) };
     }
     return { ok: true, json: async () => ({ status: 'STATUS_SUCCEEDED' }) };

@@ -5,11 +5,14 @@
 
 import { pickTitle, safeText } from '../shared/playlist.js';
 
-/** @typedef {import('../shared/csv.js').PlaylistEntry} PlaylistEntry */
+/** @typedef {import('../shared/types.js').WatchLaterEntry} PlaylistEntry */
+/** @typedef {import('../shared/types.js').PlaylistMetadata} PlaylistMetadata */
+/** @typedef {import('../shared/types.js').SortMenuItem} SortMenuItem */
+/** @typedef {import('../shared/types.js').SortState} SortState */
 /** @typedef {{ entries: PlaylistEntry[], tokens: string[] }} ParsedPageResult */
-/** @typedef {{ playlistId: string, title: string, description: string, stats: string[], reportedVideoCount: number | null }} PlaylistMetadata */
-/** @typedef {{ title: string, selected: boolean, playlistVideoOrder: number | null }} SortMenuItem */
-/** @typedef {{ title: string, selectedTitle: string, selectedOrder: number | null, items: SortMenuItem[] }} SortState */
+/** @typedef {{ text?: string, navigationEndpoint?: { browseEndpoint?: { browseId?: string } } }} YtTextRun */
+/** @typedef {{ thumbnailOverlayProgressBarRenderer?: { percent?: number }, thumbnailOverlayTimeStatusRenderer?: { style?: string, text?: unknown } }} YtOverlay */
+/** @typedef {Record<string, unknown>} YtNode */
 
 /**
  * Check whether the current page URL is the target playlist page.
@@ -36,8 +39,8 @@ export function shouldRescan(err) {
 /**
  * Depth-first search for the first object matching `predicate`.
  * @param {unknown} root
- * @param {(node: Record<string, any>) => boolean} predicate
- * @returns {Record<string, any> | null}
+ * @param {(node: YtNode) => boolean} predicate
+ * @returns {YtNode | null}
  */
 export function findFirstObject(root, predicate) {
   const stack = [root];
@@ -46,7 +49,7 @@ export function findFirstObject(root, predicate) {
     const node = stack.pop();
     if (!node || typeof node !== 'object' || seen.has(node)) continue;
     seen.add(node);
-    const rec = /** @type {Record<string, any>} */ (node);
+    const rec = /** @type {YtNode} */ (node);
     if (predicate(rec)) return rec;
     if (Array.isArray(rec)) {
       for (let i = rec.length - 1; i >= 0; i -= 1) stack.push(rec[i]);
@@ -57,32 +60,52 @@ export function findFirstObject(root, predicate) {
   return null;
 }
 
+/**
+ * @param {unknown} item
+ * @returns {string | null}
+ */
 function tokenFromContinuationItem(item) {
+  const r =
+    /** @type {{ continuationItemRenderer?: { continuationEndpoint?: { continuationCommand?: { token?: string } }, button?: { buttonRenderer?: { command?: { continuationCommand?: { token?: string } } } } } } | null | undefined} */ (
+      item
+    );
   return (
-    item?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token ||
-    item?.continuationItemRenderer?.button?.buttonRenderer?.command?.continuationCommand?.token ||
+    r?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token ||
+    r?.continuationItemRenderer?.button?.buttonRenderer?.command?.continuationCommand?.token ||
     null
   );
 }
 
+/**
+ * @param {{ thumbnailOverlays?: YtOverlay[] } & YtNode} r
+ * @returns {number | null}
+ */
 function percentFromOverlays(r) {
   for (const ov of r?.thumbnailOverlays || []) {
     const pb = ov?.thumbnailOverlayProgressBarRenderer;
     if (pb && typeof pb.percent === 'number') return Math.max(0, Math.min(100, pb.percent));
     if (ov?.thumbnailOverlayTimeStatusRenderer?.style === 'WATCHED') return 100;
   }
+  /** @type {number | null} */
   let found = null;
-  (function walk(n) {
+  /** @param {unknown} n */
+  function walk(n) {
     if (!n || typeof n !== 'object' || found !== null) return;
-    if (typeof n.percentDurationWatched === 'number') {
-      found = Math.max(0, Math.min(100, n.percentDurationWatched));
+    const rec = /** @type {YtNode} */ (n);
+    if (typeof rec.percentDurationWatched === 'number') {
+      found = Math.max(0, Math.min(100, rec.percentDurationWatched));
       return;
     }
-    for (const key of Object.keys(n)) walk(n[key]);
-  })(r);
+    for (const key of Object.keys(rec)) walk(rec[key]);
+  }
+  walk(r);
   return found;
 }
 
+/**
+ * @param {{ menu?: { menuRenderer?: { items?: Array<{ menuServiceItemRenderer?: { serviceEndpoint?: { playlistEditEndpoint?: { actions?: Array<{ action?: string, setVideoId?: string }> } } } }> } } }} r
+ * @returns {string | null}
+ */
 function setVideoIdFromRenderer(r) {
   for (const item of r?.menu?.menuRenderer?.items || []) {
     const actions = item?.menuServiceItemRenderer?.serviceEndpoint?.playlistEditEndpoint?.actions;
@@ -96,7 +119,12 @@ function setVideoIdFromRenderer(r) {
   return null;
 }
 
+/**
+ * @param {unknown} node
+ * @returns {PlaylistEntry | null}
+ */
 function entryFromLockup(node) {
+  /** @type {{ videoId: string | null, setVideoId: string | null, title: string, channelName: string, lengthText: string, publishedTimeText: string, percentWatched: number | null, thumbnailUrl: string | null }} */
   const out = {
     videoId: null,
     setVideoId: null,
@@ -108,32 +136,42 @@ function entryFromLockup(node) {
     thumbnailUrl: null,
   };
   const seen = new Set();
+  /** @param {unknown} n */
   (function walk(n) {
     if (!n || typeof n !== 'object' || seen.has(n)) return;
     seen.add(n);
-    if (typeof n.videoId === 'string' && !out.videoId) out.videoId = n.videoId;
-    if (typeof n.contentId === 'string' && !out.videoId) out.videoId = n.contentId;
-    if (!out.setVideoId && n.action === 'ACTION_REMOVE_VIDEO' && typeof n.setVideoId === 'string' && n.setVideoId) {
-      out.setVideoId = n.setVideoId;
+    const rec = /** @type {YtNode} */ (n);
+    if (typeof rec.videoId === 'string' && !out.videoId) out.videoId = rec.videoId;
+    if (typeof rec.contentId === 'string' && !out.videoId) out.videoId = rec.contentId;
+    if (
+      !out.setVideoId &&
+      rec.action === 'ACTION_REMOVE_VIDEO' &&
+      typeof rec.setVideoId === 'string' &&
+      rec.setVideoId
+    ) {
+      out.setVideoId = rec.setVideoId;
     }
-    if (!out.title && n.title) out.title = pickTitle(n.title);
-    if (!out.channelName && n.shortBylineText && Array.isArray(n.shortBylineText.runs)) {
-      out.channelName = safeText(n.shortBylineText.runs.map((x) => x?.text || '').join(''));
+    if (!out.title && rec.title) out.title = pickTitle(rec.title);
+    const byline = /** @type {{ runs?: YtTextRun[] } | undefined} */ (rec.shortBylineText);
+    if (!out.channelName && byline && Array.isArray(byline.runs)) {
+      out.channelName = safeText(byline.runs.map((x) => x?.text || '').join(''));
     }
     if (out.percentWatched === null) {
-      if (typeof n.percentDurationWatched === 'number') {
-        out.percentWatched = Math.max(0, Math.min(100, n.percentDurationWatched));
-      } else if (typeof n.thumbnailOverlayProgressBarRenderer?.percent === 'number') {
-        out.percentWatched = Math.max(0, Math.min(100, n.thumbnailOverlayProgressBarRenderer.percent));
-      } else if (n.thumbnailOverlayTimeStatusRenderer?.style === 'WATCHED') {
+      const pb = /** @type {{ percent?: unknown } | undefined} */ (rec.thumbnailOverlayProgressBarRenderer);
+      const ts = /** @type {{ style?: unknown } | undefined} */ (rec.thumbnailOverlayTimeStatusRenderer);
+      if (typeof rec.percentDurationWatched === 'number') {
+        out.percentWatched = Math.max(0, Math.min(100, rec.percentDurationWatched));
+      } else if (typeof pb?.percent === 'number') {
+        out.percentWatched = Math.max(0, Math.min(100, pb.percent));
+      } else if (ts?.style === 'WATCHED') {
         out.percentWatched = 100;
       }
     }
-    const vals = Array.isArray(n) ? n : Object.values(n);
+    const vals = Array.isArray(rec) ? rec : Object.values(rec);
     for (const v of vals) walk(v);
   })(node);
   if (!out.videoId) return null;
-  return { ...out, setVideoId: out.setVideoId || null, channelId: '' };
+  return { ...out, videoId: out.videoId, setVideoId: out.setVideoId || null, channelId: '' };
 }
 
 /**
@@ -149,14 +187,21 @@ export function extractEntriesAndContinuation(json) {
   const seenTokens = new Set();
   const seenNodes = new Set();
 
+  /** @param {unknown} token */
   const pushToken = (token) => {
     if (typeof token !== 'string' || !token || seenTokens.has(token)) return;
     seenTokens.add(token);
     tokens.push(token);
   };
 
-  const pushEntryFromRenderer = (r) => {
-    if (!r || typeof r.videoId !== 'string') return;
+  /** @param {unknown} raw */
+  const pushEntryFromRenderer = (raw) => {
+    if (!raw || typeof raw !== 'object') return;
+    const r =
+      /** @type {{ videoId?: unknown, title?: unknown, shortBylineText?: { runs?: YtTextRun[] }, publishedTimeText?: unknown, lengthText?: unknown, thumbnailOverlays?: YtOverlay[], thumbnail?: { thumbnails?: Array<{ url?: string }> }, menu?: { menuRenderer?: { items?: Array<{ menuServiceItemRenderer?: { serviceEndpoint?: { playlistEditEndpoint?: { actions?: Array<{ action?: string, setVideoId?: string }> } } } }> } } } & YtNode} */ (
+        raw
+      );
+    if (typeof r.videoId !== 'string') return;
     const thumbs = r.thumbnail?.thumbnails || [];
     entries.push({
       videoId: r.videoId,
@@ -178,14 +223,17 @@ export function extractEntriesAndContinuation(json) {
     });
   };
 
+  /** @param {unknown} items */
   const consume = (items) => {
     if (!Array.isArray(items)) return;
     for (const item of items) {
-      if (item?.playlistVideoRenderer) pushEntryFromRenderer(item.playlistVideoRenderer);
-      else pushToken(tokenFromContinuationItem(item));
+      if (item && typeof item === 'object' && 'playlistVideoRenderer' in item && item.playlistVideoRenderer) {
+        pushEntryFromRenderer(item.playlistVideoRenderer);
+      } else pushToken(tokenFromContinuationItem(item));
     }
   };
 
+  /** @param {unknown} node */
   (function visit(node) {
     if (!node || typeof node !== 'object' || seenNodes.has(node)) return;
     seenNodes.add(node);
@@ -217,7 +265,7 @@ export function extractEntriesAndContinuation(json) {
  * Extract a JSON object assigned to `varName` inside a `<script>` text block.
  * @param {string} text
  * @param {string} varName
- * @returns {Record<string, any> | null}
+ * @returns {YtNode | null}
  */
 export function extractJsonFromScriptText(text, varName) {
   const markers = [`var ${varName} = `, `window.${varName} = `, `self.${varName} = `, `${varName} = `];
@@ -250,7 +298,7 @@ export function extractJsonFromScriptText(text, varName) {
 
 /**
  * Read `ytInitialData` from inline `<script>` elements in the current DOM.
- * @returns {Record<string, any> | null}
+ * @returns {YtNode | null}
  */
 export function readInitialDataFromDom() {
   if (typeof document === 'undefined') return null;
@@ -277,11 +325,15 @@ export function readInitialDataFromDom() {
  * @returns {PlaylistMetadata}
  */
 export function extractPlaylistMetadata(json) {
-  const rec = /** @type {Record<string, any>} */ (json || {});
+  const rec =
+    /** @type {{ metadata?: { playlistMetadataRenderer?: { playlistId?: string, title?: string, description?: string } } }} */ (
+      json || {}
+    );
   const metadataRenderer = rec?.metadata?.playlistMetadataRenderer || {};
-  const primary =
+  const primary = /** @type {{ stats?: unknown[] }} */ (
     findFirstObject(json, (n) => n && typeof n.playlistSidebarPrimaryInfoRenderer === 'object')
-      ?.playlistSidebarPrimaryInfoRenderer || {};
+      ?.playlistSidebarPrimaryInfoRenderer || {}
+  );
   const stats = (primary.stats || []).map((s) => pickTitle(s)).filter(Boolean);
   let reportedVideoCount = null;
   for (const stat of stats) {
@@ -311,10 +363,16 @@ export function extractSortState(json) {
   const node = findFirstObject(
     json,
     (n) =>
-      n && typeof n.sortFilterSubMenuRenderer === 'object' && Array.isArray(n.sortFilterSubMenuRenderer.subMenuItems),
+      n &&
+      typeof n.sortFilterSubMenuRenderer === 'object' &&
+      n.sortFilterSubMenuRenderer !== null &&
+      Array.isArray(/** @type {{ subMenuItems?: unknown }} */ (n.sortFilterSubMenuRenderer).subMenuItems),
   );
   if (!node) return null;
-  const subMenu = node.sortFilterSubMenuRenderer;
+  const subMenu =
+    /** @type {{ title?: string, subMenuItems?: Array<{ title?: string, selected?: boolean, serviceEndpoint?: { playlistEditEndpoint?: { actions?: Array<{ action?: string, playlistVideoOrder?: unknown }> } } }> }} */ (
+      node.sortFilterSubMenuRenderer
+    );
   const items = (subMenu.subMenuItems || []).map((item) => {
     const action = (item?.serviceEndpoint?.playlistEditEndpoint?.actions || []).find(
       (a) => a?.action === 'ACTION_SET_PLAYLIST_VIDEO_ORDER',

@@ -160,6 +160,12 @@ function applyControlsEnabledState() {
   controlsBar.style.opacity = controlsEnabled ? '1' : '0.5';
 }
 
+/**
+ * @param {string} id
+ * @param {string} bg
+ * @param {string | null} message
+ * @param {number} [autoHideMs=0]
+ */
 function showToast(id, bg, message, autoHideMs = 0) {
   if (!message) {
     document.getElementById(id)?.remove();
@@ -187,6 +193,13 @@ function showToast(id, bg, message, autoHideMs = 0) {
  */
 export const showControlsStatus = (msg) => showToast('wlm-controls-status', '#1c2b3a', msg);
 
+/**
+ * @param {string} action
+ * @param {string} labelKey
+ * @param {string} titleKey
+ * @param {string[]} pair
+ * @returns {HTMLButtonElement}
+ */
 function controlsButton(action, labelKey, titleKey, pair) {
   const btn = document.createElement('button');
   btn.type = 'button';

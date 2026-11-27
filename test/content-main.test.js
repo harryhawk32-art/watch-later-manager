@@ -15,10 +15,12 @@ globalThis.chrome = /** @type {any} */ ({
   runtime: {
     id: 'test-ext-id',
     onMessage: {
+      /** @param {(req: any, sender: any, sendResponse: (res: any) => void) => boolean | void} fn */
       addListener(fn) {
         contentListener = fn;
       },
     },
+    /** @param {unknown} msg */
     sendMessage: async (msg) => {
       runtimeMessages.push(msg);
       return { ok: false };
