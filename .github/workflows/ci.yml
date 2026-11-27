@@ -1,0 +1,29 @@
+# Runs on every push and pull request: install from a clean checkout and run all checks.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Prettier, ESLint, TypeScript, content bundle freshness, tests.
+      - run: npm run verify
+      - name: Build the extension zip
+        run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zip
+          path: dist/*.zip
+          retention-days: 7
