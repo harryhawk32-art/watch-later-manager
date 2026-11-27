@@ -41,7 +41,7 @@ async function refreshPoolCache(tabId, playlistId, sessionIndex) {
   } catch { /* Will be fetched on next bootstrap */ }
   finally { poolRefreshInFlight = false; }
 }
-const ENGINE_FILES = ['i18n.js', 'engine-parser.js', 'engine-innertube.js', 'engine-delete.js', 'engine-controls.js', 'engine.js'];
+const ENGINE_FILES = ['i18n.js', 'engine-parser.js', 'engine.js'];
 
 async function engineRequest(tabId, message) {
   let response;

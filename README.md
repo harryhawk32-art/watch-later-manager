@@ -23,7 +23,7 @@ YouTube's native UI only loads a portion of the list at a time and forces you to
 
 ### Option 1: From GitHub Releases
 
-1. Download `watch-later-manager-1.0.0.zip` from [GitHub Releases](../../releases) and extract it.
+1. Download `watch-later-manager-<version>.zip` from [GitHub Releases](../../releases) and extract it.
 2. Open `chrome://extensions` in Chrome.
 3. Enable **Developer mode** (top right).
 4. Click **Load unpacked** and select the extracted folder.
@@ -51,9 +51,10 @@ Click **EN** or **日本語** in the top-right header of the side panel to switc
 
 ## How it works
 
+- `manifest.json` defines the MV3 extension, permissions, side panel, service worker, and content scripts.
 - `extract.js` runs in the page's `MAIN` world to read `ytcfg` and `ytInitialData` and pass them to the extension.
-- `engine.js` (with `engine-parser.js`, `engine-innertube.js`, `engine-delete.js`, `engine-controls.js`) runs in the `ISOLATED` world, calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
-- `panel.html` / `panel.css` / `panel*.js` power the Chrome Side Panel UI.
+- `engine.js` (with `engine-parser.js` and `i18n.js`) runs in the `ISOLATED` world, calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
+- `panel.html` / `panel.css` / `panel.js` (with `panel-csv.js`, `engine-parser.js`, and `i18n.js`) power the Chrome Side Panel UI.
 - `background.js` (Service Worker) coordinates the side panel, per-tab Quick Watch state, and on-page button actions.
 
 ## Privacy
@@ -71,7 +72,7 @@ All data (cached list, settings, language preference, and audit log) stays local
 ```sh
 npm run verify   # Syntax check + unit tests
 npm test         # Run tests only
-npm run package  # Build dist/watch-later-manager-1.0.0.zip
+npm run package  # Build dist/watch-later-manager-<version>.zip
 ```
 
 For manual browser verification steps, see [docs/TESTING.md](docs/TESTING.md).

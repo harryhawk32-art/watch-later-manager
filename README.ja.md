@@ -23,7 +23,7 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 
 ### 方法 1: GitHub Releases から導入
 
-1. [GitHub Releases](../../releases) から `watch-later-manager-1.0.0.zip` をダウンロードして展開します。
+1. [GitHub Releases](../../releases) から `watch-later-manager-<version>.zip` をダウンロードして展開します。
 2. Chrome で `chrome://extensions` を開きます。
 3. 右上の **デベロッパー モード** を ON にします。
 4. **「パッケージ化されていない拡張機能を読み込む」** をクリックし、展開したフォルダを選択します。
@@ -51,9 +51,10 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 
 ## 仕組み
 
+- `manifest.json` が MV3 拡張の権限・サイドパネル・Service Worker・Content Script の構成を定義します。
 - `extract.js` がページの `MAIN` world で動作し、`ytcfg` や `ytInitialData` を取得して拡張へ渡します。
-- `engine.js`（および `engine-parser.js` / `engine-innertube.js` / `engine-delete.js` / `engine-controls.js`）が `ISOLATED` world で動作し、ブラウザのログインセッションを用いて InnerTube API（`youtubei/v1/browse` / `youtubei/v1/browse/edit_playlist`）を呼び出し、ページ上の操作ボタンを描画します。
-- `panel.html` / `panel.css` / `panel*.js` が Chrome サイドパネル UI を構成します。
+- `engine.js`（および `engine-parser.js` / `i18n.js`）が `ISOLATED` world で動作し、ブラウザのログインセッションを用いて InnerTube API（`youtubei/v1/browse` / `youtubei/v1/browse/edit_playlist`）を呼び出し、ページ上の操作ボタンを描画します。
+- `panel.html` / `panel.css` / `panel.js`（および `panel-csv.js` / `engine-parser.js` / `i18n.js`）が Chrome サイドパネル UI を構成します。
 - `background.js`（Service Worker）がサイドパネル表示、タブごとのクイック視聴状態、ページ上ボタンの操作を管理します。
 
 ## プライバシー
@@ -71,7 +72,7 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 ```sh
 npm run verify   # 構文チェック + テスト
 npm test         # テストのみ実行
-npm run package  # dist/watch-later-manager-1.0.0.zip を作成
+npm run package  # dist/watch-later-manager-<version>.zip を作成
 ```
 
 実機ブラウザでの手動検証手順は [docs/TESTING.md](docs/TESTING.md) を参照してください。

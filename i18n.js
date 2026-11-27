@@ -45,7 +45,7 @@
       qwStopLabel: 'Stop',
       qwStopTitle: 'Stop playback and return to Watch Later',
 
-      // On-page controls (engine-controls.js)
+      // On-page controls
       ctrlProcessing: 'Processing...',
       ctrlActionFailed: 'Action failed',
       ctrlNextLabel: 'Next (Delete)',
@@ -55,7 +55,7 @@
       ctrlSkipLabel: 'Skip',
       ctrlSkipTitle: 'Play next without removing',
 
-      // Engine (engine.js, engine-delete.js, engine-innertube.js, engine-parser.js)
+      // Engine
       navLoadingNext: 'Loading next video...',
       apiKeySourceHtml: 'Using INNERTUBE_API_KEY from page HTML',
       apiKeySourceFallback: 'Using fallback INNERTUBE_API_KEY (page key unavailable)',
@@ -78,7 +78,7 @@
       errSortConfirmFailed: 'Could not confirm sort order change (order={order}). Reload the page and try again.',
       exportNote: 'Pre-deletion inventory. Cannot be imported back to the playlist.',
 
-      // Background worker (background.js)
+      // Background worker
       errYoutubeConnect: 'Failed to connect to YouTube',
       errInvalidVideoUrl: 'Invalid video URL',
       errPlaybackNotStarted: 'Could not confirm video playback started. Check the YouTube play button and network.',
@@ -99,7 +99,7 @@
       errTabNavigateFailed: 'Deletion saved, but tab navigation failed: {message}',
       errNoYoutubeTab: 'No YouTube tab found',
 
-      // Panel bridge (panel-bridge.js)
+      // Panel: bridge
       errNoYoutubeTabOpen: 'No YouTube tab found. Please open YouTube.',
       errEngineNoResponse: 'Engine not responding (please reload the YouTube page)',
       errEngineGeneric: 'Engine error',
@@ -113,7 +113,7 @@
       statusConnected: 'Connected',
       logScanFailed: 'Scan failed: {message}',
 
-      // Panel list (panel-list.js)
+      // Panel: list
       statsSummary: 'Total {total} | Unwatched {unwatched} | Watched {watched}',
       selectedCount: '{count} selected',
       badgeCannotDelete: 'Cannot delete',
@@ -124,32 +124,18 @@
       btnDelete: 'Delete',
       logDryRunDelete: '[Dry Run] Would delete: {title}',
 
-      // Panel delete (panel-delete.js)
+      // Panel: delete
       undoDeleted: 'Deleted: {title}',
       undoBtn: 'Undo',
       logUndoSuccess: 'Undone: restored {title} to list',
       logUndoFailed: 'Undo failed: {title} ({message})',
-      modalExecute: 'Execute',
-      modalCancel: 'Cancel',
-      modalPreview: 'Preview',
-      deletePlanDesc: '{label}: {count} item(s) will be deleted. This cannot be undone (Audit Log and Export can help you recover).',
       unknownChannel: 'Unknown',
-      deletePlanMore: 'and {count} more...',
-      deletePlanNone: 'No deletable items.',
-      confirmTitle: 'Confirm {label}',
-      logDryRunBatch: '[Dry Run] {label}: would delete {count} item(s)',
-      logDryRunMore: '  ...and {count} more',
       logApplyResult: '{label} done: {deleted} deleted',
       logApplyResultFailed: ' / {failed} failed',
       labelDelete: 'Delete',
       logDeleteFailed: 'Delete failed: {title} ({message})',
-      logNoTargets: '{label}: no targets',
-      logDeleteStart: '{label}: deleting {count} item(s)...',
-      logActionFailed: '{label} failed: {message}',
-      labelDeleteOldest: 'Delete oldest {n}',
-      logDeleteOldestRunning: 'Deleting oldest {n} item(s)...',
 
-      // Panel quickwatch (panel-quickwatch.js)
+      // Panel: quickwatch
       qwQueueDone: 'Queue completed',
       logPlaying: 'Playing: {title}',
       logQueueAllDone: 'Processed all items in the queue.',
@@ -160,7 +146,7 @@
       logCannotPlay: 'Cannot play this video because it is not deletable',
       logStartPlayFailed: 'Failed to start playback: {message}',
 
-      // Panel main (panel.js)
+      // Panel: main
       logExported: 'Exported: {count} item(s)',
       logCsvExported: 'CSV exported: {count} item(s)',
       logAuditExported: 'Audit log exported: {count} item(s)',
@@ -213,7 +199,7 @@
       qwStopLabel: '停止',
       qwStopTitle: '再生をやめて「後で見る」ページへ戻る',
 
-      // On-page controls (engine-controls.js)
+      // On-page controls
       ctrlProcessing: '処理中…',
       ctrlActionFailed: '操作に失敗しました',
       ctrlNextLabel: '次へ(削除)',
@@ -223,7 +209,7 @@
       ctrlSkipLabel: 'スキップ',
       ctrlSkipTitle: '削除せずに次の動画へ',
 
-      // Engine (engine.js, engine-delete.js, engine-innertube.js, engine-parser.js)
+      // Engine
       navLoadingNext: '次の動画を読み込み中…',
       apiKeySourceHtml: 'INNERTUBE_API_KEY をページ HTML から使用します',
       apiKeySourceFallback: 'INNERTUBE_API_KEY を取得できなかったため既定キーを使用します',
@@ -246,7 +232,7 @@
       errSortConfirmFailed: '並び順 (order={order}) への変更を確認できませんでした。ページを再読み込みして再試行してください。',
       exportNote: '削除前の目録です。このJSONからリストへ復元はできません。',
 
-      // Background worker (background.js)
+      // Background worker
       errYoutubeConnect: 'YouTubeとの接続に失敗しました',
       errInvalidVideoUrl: '動画URLが不正です',
       errPlaybackNotStarted: '動画の再生開始を確認できませんでした。YouTubeの再生ボタン・通信状態を確認してください',
@@ -267,7 +253,7 @@
       errTabNavigateFailed: '削除結果は保存済みですが、タブ移動に失敗しました: {message}',
       errNoYoutubeTab: 'YouTubeタブがありません',
 
-      // Panel bridge (panel-bridge.js)
+      // Panel: bridge
       errNoYoutubeTabOpen: 'YouTube のタブがありません。YouTube を開いてください',
       errEngineNoResponse: 'エンジンが応答しません (YouTube のページを再読み込みしてください)',
       errEngineGeneric: 'エンジンエラー',
@@ -281,7 +267,7 @@
       statusConnected: '接続OK',
       logScanFailed: 'スキャン失敗: {message}',
 
-      // Panel list (panel-list.js)
+      // Panel: list
       statsSummary: '全{total} | 未視聴{unwatched} | 視聴済み{watched}',
       selectedCount: '{count} 件選択',
       badgeCannotDelete: '削除不可',
@@ -292,32 +278,18 @@
       btnDelete: '削除',
       logDryRunDelete: '[ドライラン] 削除予定: {title}',
 
-      // Panel delete (panel-delete.js)
+      // Panel: delete
       undoDeleted: '削除: {title}',
       undoBtn: '取り消す',
       logUndoSuccess: '取り消し: {title} をリストに戻しました',
       logUndoFailed: '取り消しに失敗: {title} ({message})',
-      modalExecute: '実行',
-      modalCancel: 'キャンセル',
-      modalPreview: 'プレビュー',
-      deletePlanDesc: '{label}: {count}件を削除します。この操作は取り消せません(監査ログとエクスポートが復旧の手掛かりになります)。',
       unknownChannel: '不明',
-      deletePlanMore: '他 {count}件...',
-      deletePlanNone: '削除可能な対象がありません。',
-      confirmTitle: '{label}の確認',
-      logDryRunBatch: '[ドライラン] {label}: {count}件を削除予定',
-      logDryRunMore: '  ...他 {count}件',
       logApplyResult: '{label} 完了: {deleted}件削除',
       logApplyResultFailed: ' / {failed}件失敗',
       labelDelete: '削除',
       logDeleteFailed: '削除に失敗: {title} ({message})',
-      logNoTargets: '{label}: 対象なし',
-      logDeleteStart: '{label}: {count}件の削除を開始...',
-      logActionFailed: '{label}に失敗: {message}',
-      labelDeleteOldest: '最古{n}件削除',
-      logDeleteOldestRunning: '最古{n}件削除を実行中...',
 
-      // Panel quickwatch (panel-quickwatch.js)
+      // Panel: quickwatch
       qwQueueDone: 'キューを処理しました',
       logPlaying: '再生: {title}',
       logQueueAllDone: 'キューの全件を処理しました。',
@@ -328,7 +300,7 @@
       logCannotPlay: 'この動画は削除可能な対象ではないため再生できません',
       logStartPlayFailed: '再生開始に失敗: {message}',
 
-      // Panel main (panel.js)
+      // Panel: main
       logExported: 'エクスポート: {count}件',
       logCsvExported: 'CSV出力: {count}件',
       logAuditExported: '監査ログ出力: {count}件',
