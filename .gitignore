@@ -1,3 +1,16 @@
 node_modules/
 dist/
 *.log
+background.js
+engine.js
+engine-parser.js
+extract.js
+i18n.js
+panel.js
+panel-csv.js
+panel.html
+panel.css
+test/run-tests.js
+test/playback-tests.js
+test/csv-tests.js
+test/i18n-tests.js

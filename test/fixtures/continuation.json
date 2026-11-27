@@ -14,7 +14,9 @@
                   "lengthText": { "simpleText": "1:02:03" },
                   "publishedTimeText": { "simpleText": "1 week ago" },
                   "thumbnailOverlays": [
-                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "1:02:03" }, "style": "DEFAULT" } }
+                    {
+                      "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "1:02:03" }, "style": "DEFAULT" }
+                    }
                   ],
                   "menu": {
                     "menuRenderer": {

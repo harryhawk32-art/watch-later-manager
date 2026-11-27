@@ -11,4 +11,4 @@ Extension network requests can only be verified in a real browser. Check the fol
 7. Confirm **Random Play** in the panel and the on-page 3 buttons actually switch videos, and "Play" is only recorded after playback starts. Confirm rapid double-clicks do not cause double deletions, and errors are shown on failure.
 8. Confirm that manually opening another video or being mid-load does not delete the old video in the queue.
 
-If the response shape changes and extraction fails, update `extractEntriesAndContinuation` / `entryFromLockup` in `engine-parser.js` (or `engine.js`).
+If the response shape changes and extraction fails, update `extractEntriesAndContinuation` / `entryFromLockup` in `src/content/parser.js`.

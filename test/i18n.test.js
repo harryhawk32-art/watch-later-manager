@@ -1,11 +1,8 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const i18n = require('../i18n.js');
+import * as i18n from '../src/shared/i18n.js';
 
 test('i18n.js: en and ja dictionaries have identical key sets', () => {
   const enKeys = Object.keys(i18n.MESSAGES.en).sort();
@@ -38,8 +35,8 @@ test('i18n.js: t(key, params) interpolates parameters and switches languages', a
 });
 
 test('_locales/en and _locales/ja messages.json have identical keys', () => {
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '../_locales/en/messages.json'), 'utf8'));
-  const ja = JSON.parse(fs.readFileSync(path.join(__dirname, '../_locales/ja/messages.json'), 'utf8'));
+  const en = JSON.parse(fs.readFileSync(new URL('../_locales/en/messages.json', import.meta.url), 'utf8'));
+  const ja = JSON.parse(fs.readFileSync(new URL('../_locales/ja/messages.json', import.meta.url), 'utf8'));
   assert.deepStrictEqual(Object.keys(en).sort(), Object.keys(ja).sort());
   for (const k of Object.keys(en)) {
     assert.ok(typeof en[k].message === 'string' && en[k].message.length > 0);

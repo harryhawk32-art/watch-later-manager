@@ -1,10 +1,8 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-
-const { filterEntries } = require('../engine-parser.js');
-const {
+import { filterEntries } from '../src/shared/playlist.js';
+import {
   CSV_COLUMNS,
   escapeCsvCell,
   serializeCsv,
@@ -12,7 +10,7 @@ const {
   extractVideoIdFromUrl,
   parseCsvImport,
   aggregateChannels,
-} = require('../panel-csv.js');
+} from '../src/shared/csv.js';
 
 test('escapeCsvCell: quotes commas, quotes, and newlines', () => {
   assert.strictEqual(escapeCsvCell('plain'), 'plain');
@@ -115,11 +113,15 @@ test('filterEntries: channel filter combines with status and query filters', () 
     { videoId: '3', title: 'JS News', channelName: 'NewsCh', percentWatched: 0, lengthText: '3:00' },
   ];
   assert.deepStrictEqual(
-    filterEntries(entries, { filter: 'unwatched', channel: 'DevCh', query: 'js', maxLenMin: 0, autoDelPercent: 0 }).map((e) => e.videoId),
+    filterEntries(entries, { filter: 'unwatched', channel: 'DevCh', query: 'js', maxLenMin: 0, autoDelPercent: 0 }).map(
+      (e) => e.videoId,
+    ),
     ['1'],
   );
   assert.deepStrictEqual(
-    filterEntries(entries, { filter: 'all', channel: 'NewsCh', query: '', maxLenMin: 0, autoDelPercent: 0 }).map((e) => e.videoId),
+    filterEntries(entries, { filter: 'all', channel: 'NewsCh', query: '', maxLenMin: 0, autoDelPercent: 0 }).map(
+      (e) => e.videoId,
+    ),
     ['3'],
   );
 });

@@ -20,16 +20,19 @@ function collectFiles() {
     });
   };
 
-  const walkDir = (relDir) => {
+  const walkDir = (relDir, filterFn) => {
     const absDir = path.join(rootDir, relDir);
     if (!fs.existsSync(absDir)) return;
     const items = fs.readdirSync(absDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
     for (const item of items) {
       const relPath = path.join(relDir, item.name);
       if (item.isDirectory()) {
-        walkDir(relPath);
+        walkDir(relPath, filterFn);
       } else if (item.isFile()) {
-        addFile(relPath);
+        const normalized = relPath.split(path.sep).join('/');
+        if (!filterFn || filterFn(normalized)) {
+          addFile(relPath);
+        }
       }
     }
   };
@@ -37,16 +40,7 @@ function collectFiles() {
   addFile('manifest.json');
   walkDir('_locales');
   walkDir('icons');
-
-  const rootFiles = fs
-    .readdirSync(rootDir, { withFileTypes: true })
-    .filter((d) => d.isFile() && /\.(js|html|css)$/.test(d.name))
-    .map((d) => d.name)
-    .sort((a, b) => a.localeCompare(b));
-
-  for (const file of rootFiles) {
-    addFile(file);
-  }
+  walkDir('src', (relPath) => /\.(js|html|css)$/.test(relPath) && !/\.(test\.js|d\.ts)$/.test(relPath));
 
   return entries;
 }

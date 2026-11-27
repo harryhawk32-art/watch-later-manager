@@ -73,10 +73,25 @@
                                   "shortBylineText": { "runs": [{ "text": "Channel One" }] },
                                   "lengthText": { "simpleText": "12:34" },
                                   "publishedTimeText": { "simpleText": "2 years ago" },
-                                  "thumbnail": { "thumbnails": [{ "url": "//i.ytimg.com/vi/vid-one/hqdefault.jpg", "width": 480, "height": 270 }] },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "//i.ytimg.com/vi/vid-one/hqdefault.jpg", "width": 480, "height": 270 }
+                                    ]
+                                  },
                                   "thumbnailOverlays": [
-                                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "12:34" }, "style": "DEFAULT" } },
-                                    { "thumbnailOverlayProgressBarRenderer": { "percent": 45, "startMs": "270000", "endMs": "754000" } }
+                                    {
+                                      "thumbnailOverlayTimeStatusRenderer": {
+                                        "text": { "simpleText": "12:34" },
+                                        "style": "DEFAULT"
+                                      }
+                                    },
+                                    {
+                                      "thumbnailOverlayProgressBarRenderer": {
+                                        "percent": 45,
+                                        "startMs": "270000",
+                                        "endMs": "754000"
+                                      }
+                                    }
                                   ],
                                   "menu": {
                                     "menuRenderer": {
@@ -86,7 +101,9 @@
                                             "serviceEndpoint": {
                                               "playlistEditEndpoint": {
                                                 "playlistId": "WL",
-                                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-abc" }]
+                                                "actions": [
+                                                  { "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-abc" }
+                                                ]
                                               }
                                             }
                                           }
@@ -103,9 +120,18 @@
                                   "shortBylineText": { "runs": [{ "text": "Channel Two" }] },
                                   "lengthText": { "simpleText": "3:45" },
                                   "publishedTimeText": { "simpleText": "1 month ago" },
-                                  "thumbnail": { "thumbnails": [{ "url": "//i.ytimg.com/vi/vid-two/hqdefault.jpg", "width": 480, "height": 270 }] },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "//i.ytimg.com/vi/vid-two/hqdefault.jpg", "width": 480, "height": 270 }
+                                    ]
+                                  },
                                   "thumbnailOverlays": [
-                                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "再生済み" }, "style": "WATCHED" } }
+                                    {
+                                      "thumbnailOverlayTimeStatusRenderer": {
+                                        "text": { "simpleText": "再生済み" },
+                                        "style": "WATCHED"
+                                      }
+                                    }
                                   ],
                                   "menu": {
                                     "menuRenderer": {
@@ -115,7 +141,9 @@
                                             "serviceEndpoint": {
                                               "playlistEditEndpoint": {
                                                 "playlistId": "WL",
-                                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-def" }]
+                                                "actions": [
+                                                  { "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-def" }
+                                                ]
                                               }
                                             }
                                           }
@@ -141,7 +169,9 @@
                                             "serviceEndpoint": {
                                               "playlistEditEndpoint": {
                                                 "playlistId": "WL",
-                                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-ghi" }]
+                                                "actions": [
+                                                  { "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-ghi" }
+                                                ]
                                               }
                                             }
                                           }

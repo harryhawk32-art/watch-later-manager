@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "icons": {
@@ -20,28 +20,31 @@
     }
   },
   "side_panel": {
-    "default_path": "panel.html"
+    "default_path": "src/panel/index.html"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "src/background/index.js",
+    "type": "module"
   },
   "permissions": ["sidePanel", "scripting", "storage"],
   "host_permissions": ["https://www.youtube.com/*"],
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
-      "js": [
-        "i18n.js",
-        "engine-parser.js",
-        "engine.js"
-      ],
+      "js": ["src/content/loader.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.youtube.com/*"],
-      "js": ["extract.js"],
+      "js": ["src/content/extract.js"],
       "run_at": "document_start",
       "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/content/*.js", "src/shared/*.js"],
+      "matches": ["https://www.youtube.com/*"]
     }
   ]
 }

@@ -51,11 +51,12 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 
 ## 仕組み
 
-- `manifest.json` が MV3 拡張の権限・サイドパネル・Service Worker・Content Script の構成を定義します。
-- `extract.js` がページの `MAIN` world で動作し、`ytcfg` や `ytInitialData` を取得して拡張へ渡します。
-- `engine.js`（および `engine-parser.js` / `i18n.js`）が `ISOLATED` world で動作し、ブラウザのログインセッションを用いて InnerTube API（`youtubei/v1/browse` / `youtubei/v1/browse/edit_playlist`）を呼び出し、ページ上の操作ボタンを描画します。
-- `panel.html` / `panel.css` / `panel.js`（および `panel-csv.js` / `engine-parser.js` / `i18n.js`）が Chrome サイドパネル UI を構成します。
-- `background.js`（Service Worker）がサイドパネル表示、タブごとのクイック視聴状態、ページ上ボタンの操作を管理します。
+- `manifest.json` が MV3 拡張の権限・サイドパネル・ES モジュール版 Service Worker・Content Script の構成を定義します。
+- `src/shared/`（`i18n.js` / `messages.js` / `playlist.js` / `csv.js`）が共通の多言語対応・メッセージ定数・プレイリストのフィルタ/エクスポート・CSV 処理を提供します。
+- `src/content/extract.js` がページの `MAIN` world で動作し、`ytcfg` や `ytInitialData` を取得して拡張へ渡します。
+- `src/content/loader.js` が `ISOLATED` world で動作し、`src/content/main.js`（および `parser.js` / `innertube.js` / `delete.js` / `controls.js`）を読み込んで InnerTube API（`youtubei/v1/browse` / `youtubei/v1/browse/edit_playlist`）を呼び出し、ページ上の操作ボタンを描画します。
+- `src/panel/`（`index.html` / `panel.css` / `index.js` / `actions.js` / `list.js` / `quickwatch.js` / `log.js` / `bridge.js` / `state.js`）が Chrome サイドパネル UI を構成します。
+- `src/background/`（`index.js` / `quickwatch.js` / `session.js` / `engine.js`）が Service Worker としてサイドパネル表示、タブごとのクイック視聴状態、ページ上ボタンの操作を管理します。
 
 ## プライバシー
 
@@ -70,9 +71,12 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 ## 開発
 
 ```sh
-npm run verify   # 構文チェック + テスト
-npm test         # テストのみ実行
-npm run package  # dist/watch-later-manager-<version>.zip を作成
+npm install       # 開発用ツール (TypeScript / ESLint / Prettier / @types/chrome) を導入
+npm run verify    # Prettier チェック + ESLint + TypeScript 型チェック + テスト
+npm test          # テストのみ実行
+npm run lint      # ESLint のみ実行
+npm run typecheck # TypeScript 型チェックのみ実行
+npm run package   # dist/watch-later-manager-<version>.zip を作成
 ```
 
 実機ブラウザでの手動検証手順は [docs/TESTING.md](docs/TESTING.md) を参照してください。

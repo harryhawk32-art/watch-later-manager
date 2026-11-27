@@ -51,11 +51,12 @@ Click **EN** or **日本語** in the top-right header of the side panel to switc
 
 ## How it works
 
-- `manifest.json` defines the MV3 extension, permissions, side panel, service worker, and content scripts.
-- `extract.js` runs in the page's `MAIN` world to read `ytcfg` and `ytInitialData` and pass them to the extension.
-- `engine.js` (with `engine-parser.js` and `i18n.js`) runs in the `ISOLATED` world, calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
-- `panel.html` / `panel.css` / `panel.js` (with `panel-csv.js`, `engine-parser.js`, and `i18n.js`) power the Chrome Side Panel UI.
-- `background.js` (Service Worker) coordinates the side panel, per-tab Quick Watch state, and on-page button actions.
+- `manifest.json` defines the MV3 extension, permissions, side panel, ES-module service worker, and content scripts.
+- `src/shared/` (`i18n.js`, `messages.js`, `playlist.js`, `csv.js`) provides shared localization, message constants, playlist filtering/export helpers, and CSV utilities.
+- `src/content/extract.js` runs in the page's `MAIN` world to read `ytcfg` and `ytInitialData` and pass them to the extension.
+- `src/content/loader.js` runs in the `ISOLATED` world and dynamically imports `src/content/main.js` (along with `parser.js`, `innertube.js`, `delete.js`, and `controls.js`), calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
+- `src/panel/` (`index.html`, `panel.css`, `index.js`, `actions.js`, `list.js`, `quickwatch.js`, `log.js`, `bridge.js`, `state.js`) powers the Chrome Side Panel UI.
+- `src/background/` (`index.js`, `quickwatch.js`, `session.js`, `engine.js`) runs as the Service Worker coordinating the side panel, per-tab Quick Watch state, and on-page button actions.
 
 ## Privacy
 
@@ -70,8 +71,11 @@ All data (cached list, settings, language preference, and audit log) stays local
 ## Development
 
 ```sh
-npm run verify   # Syntax check + unit tests
-npm test         # Run tests only
+npm install      # Install dev dependencies (TypeScript, ESLint, Prettier, @types/chrome)
+npm run verify   # Prettier check + ESLint + TypeScript check + unit tests
+npm test         # Run unit tests only
+npm run lint     # Run ESLint
+npm run typecheck # Run TypeScript check (jsconfig.json)
 npm run package  # Build dist/watch-later-manager-<version>.zip
 ```
 
