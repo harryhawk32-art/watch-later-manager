@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Watch Later Manager</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="wlm-status">
+    <span id="wlm-status-text" data-i18n="statusChecking">Checking connection...</span>
+    <div class="wlm-lang-switch" role="group" aria-label="Language">
+      <button type="button" class="wlm-lang-btn" data-lang="en">EN</button>
+      <button type="button" class="wlm-lang-btn" data-lang="ja" data-i18n="langJa">JA</button>
+    </div>
+    <button type="button" id="wlm-refresh" data-i18n-title="refreshTitle" title="Refresh">↻</button>
+  </div>
+
+  <div id="wlm-tools">
+    <div class="wlm-row">
+      <span id="wlm-stats"></span>
+    </div>
+    <div class="wlm-row">
+      <label><input type="checkbox" id="wlm-alwaysrandom" data-i18n-title="alwaysRandomTitle" title="Always jump to a random video from the full list on Next/Skip"> <span data-i18n="alwaysRandomLabel">Always random</span></label>
+      <label><input type="checkbox" id="wlm-otherpl" data-i18n-title="otherPlaylistsTitle" title="Operate the same way on playlists other than Watch Later"> <span data-i18n="otherPlaylistsLabel">Other playlists</span></label>
+      <button type="button" class="wlm-btn wlm-btn-primary" id="wlm-randomplay" data-i18n="randomPlayLabel" data-i18n-title="randomPlayTitle" title="Pick one random video from the full list and start playing">Random Play</button>
+      <details class="wlm-settings">
+        <summary data-i18n="settingsSummary">Settings</summary>
+        <input id="wlm-query" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="Search: title / channel">
+        <div class="wlm-row wlm-row-tight">
+          <button type="button" class="wlm-chip active" data-filter="all" data-i18n="filterAll">All</button>
+          <button type="button" class="wlm-chip" data-filter="unwatched" data-i18n="filterUnwatched">Unwatched</button>
+          <button type="button" class="wlm-chip" data-filter="watched" data-i18n="filterWatched">Watched</button>
+        </div>
+        <div class="wlm-row wlm-row-tight">
+          <label class="wlm-field-label" for="wlm-channel" data-i18n="channelFilterLabel">Channel:</label>
+          <select id="wlm-channel" class="wlm-select"></select>
+        </div>
+        <div class="wlm-row wlm-row-tight">
+          <button type="button" class="wlm-btn wlm-btn-ghost" id="wlm-export" data-i18n="exportBtn">Export</button>
+          <button type="button" class="wlm-btn wlm-btn-ghost" id="wlm-audit" data-i18n="auditBtn">Audit Log</button>
+        </div>
+        <div class="wlm-row wlm-row-tight">
+          <select id="wlm-csv-scope" class="wlm-select wlm-select-compact">
+            <option value="all">All (0)</option>
+            <option value="filtered">Filtered (0)</option>
+          </select>
+          <button type="button" class="wlm-btn wlm-btn-ghost" id="wlm-export-csv" data-i18n="exportCsvBtn">Export CSV</button>
+          <button type="button" class="wlm-btn wlm-btn-ghost" id="wlm-import-csv" data-i18n="importCsvBtn">Import CSV</button>
+          <input type="file" id="wlm-import-csv-file" accept=".csv,text/csv" hidden>
+        </div>
+        <div id="wlm-import-status" class="wlm-import-status" hidden></div>
+        <div class="wlm-row wlm-row-tight">
+          <label><span data-i18n="batchLabel">Batch:</span> <input id="wlm-batch" type="number" min="1" max="50" value="10"></label>
+          <label><span data-i18n="throttleLabel">Delay ms:</span> <input id="wlm-throttle" type="number" min="0" value="300"></label>
+          <label><span data-i18n="retriesLabel">Retries:</span> <input id="wlm-retries" type="number" min="1" value="3"></label>
+          <label><span data-i18n="autoDelLabel">Auto-del %:</span> <input id="wlm-autodel" type="number" min="0" max="100" value="0" data-i18n-title="autoDelTitle" title="0 = disabled. 100 = auto-delete only when watched to the end"></label>
+        </div>
+      </details>
+    </div>
+    <!-- Backup controls when on-page buttons disappear (Quick Watch only) -->
+    <div class="wlm-row" id="wlm-mini-controls" data-i18n-title="miniControlsTitle" title="Backup controls when on-page buttons disappear (Quick Watch only)">
+      <button type="button" class="wlm-btn wlm-btn-mini wlm-btn-primary" id="wlm-mini-next" data-i18n="miniNextLabel" data-i18n-title="miniNextTitle" title="Remove from list and go to next video (backup)" disabled>Next (Delete)</button>
+      <button type="button" class="wlm-btn wlm-btn-mini wlm-btn-random" id="wlm-mini-random" data-i18n="miniRandomLabel" data-i18n-title="miniRandomTitle" title="Remove and go to a random video from the full list (backup)" disabled>Random (Delete)</button>
+      <button type="button" class="wlm-btn wlm-btn-mini wlm-btn-ghost" id="wlm-mini-skip" data-i18n="miniSkipLabel" data-i18n-title="miniSkipTitle" title="Go to next video without removing (backup)" disabled>Skip</button>
+    </div>
+  </div>
+
+  <div id="wlm-qw" hidden>
+    <div class="wlm-qw-line">
+      <span id="wlm-qw-live" data-i18n="qwLive">▶ Playing</span>
+      <span id="wlm-qw-title"></span>
+      <span id="wlm-qw-counter"></span>
+    </div>
+    <div id="wlm-qw-progress"><div id="wlm-qw-progress-fill"></div></div>
+    <div class="wlm-row">
+      <button type="button" class="wlm-btn wlm-btn-danger" id="wlm-qw-stop" data-i18n="qwStopLabel" data-i18n-title="qwStopTitle" title="Stop playback and return to Watch Later">Stop</button>
+    </div>
+  </div>
+
+  <div id="wlm-list"></div>
+  <div id="wlm-undo" hidden></div>
+  <pre id="wlm-log"></pre>
+
+  <script src="i18n.js"></script>
+  <script src="engine-parser.js"></script>
+  <script src="panel-csv.js"></script>
+  <script src="panel-storage.js"></script>
+  <script src="panel-bridge.js"></script>
+  <script src="panel-list.js"></script>
+  <script src="panel-delete.js"></script>
+  <script src="panel-quickwatch.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

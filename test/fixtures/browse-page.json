@@ -1,0 +1,178 @@
+{
+  "responseContext": {},
+  "metadata": {
+    "playlistMetadataRenderer": {
+      "playlistId": "WL",
+      "title": "後で見る",
+      "description": ""
+    }
+  },
+  "sidebar": {
+    "playlistSidebarRenderer": {
+      "items": [
+        {
+          "playlistSidebarPrimaryInfoRenderer": {
+            "title": { "simpleText": "後で見る" },
+            "stats": [{ "simpleText": "600 videos" }]
+          }
+        },
+        {
+          "playlistSidebarSecondaryInfoRenderer": {
+            "items": [
+              {
+                "sortFilterSubMenuRenderer": {
+                  "title": "並べ替え",
+                  "subMenuItems": [
+                    {
+                      "title": "日付 (新しい順)",
+                      "selected": true,
+                      "serviceEndpoint": {
+                        "playlistEditEndpoint": {
+                          "playlistId": "WL",
+                          "actions": [{ "action": "ACTION_SET_PLAYLIST_VIDEO_ORDER", "playlistVideoOrder": 1 }]
+                        }
+                      }
+                    },
+                    {
+                      "title": "日付 (古い順)",
+                      "selected": false,
+                      "serviceEndpoint": {
+                        "playlistEditEndpoint": {
+                          "playlistId": "WL",
+                          "actions": [{ "action": "ACTION_SET_PLAYLIST_VIDEO_ORDER", "playlistVideoOrder": 2 }]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "content": {
+              "sectionListRenderer": {
+                "contents": [
+                  {
+                    "itemSectionRenderer": {
+                      "contents": [
+                        {
+                          "playlistVideoListRenderer": {
+                            "contents": [
+                              {
+                                "playlistVideoRenderer": {
+                                  "videoId": "vid-one",
+                                  "title": { "runs": [{ "text": "First " }, { "text": "Video" }] },
+                                  "shortBylineText": { "runs": [{ "text": "Channel One" }] },
+                                  "lengthText": { "simpleText": "12:34" },
+                                  "publishedTimeText": { "simpleText": "2 years ago" },
+                                  "thumbnail": { "thumbnails": [{ "url": "//i.ytimg.com/vi/vid-one/hqdefault.jpg", "width": 480, "height": 270 }] },
+                                  "thumbnailOverlays": [
+                                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "12:34" }, "style": "DEFAULT" } },
+                                    { "thumbnailOverlayProgressBarRenderer": { "percent": 45, "startMs": "270000", "endMs": "754000" } }
+                                  ],
+                                  "menu": {
+                                    "menuRenderer": {
+                                      "items": [
+                                        {
+                                          "menuServiceItemRenderer": {
+                                            "serviceEndpoint": {
+                                              "playlistEditEndpoint": {
+                                                "playlistId": "WL",
+                                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-abc" }]
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "playlistVideoRenderer": {
+                                  "videoId": "vid-two",
+                                  "title": { "simpleText": "Second Video" },
+                                  "shortBylineText": { "runs": [{ "text": "Channel Two" }] },
+                                  "lengthText": { "simpleText": "3:45" },
+                                  "publishedTimeText": { "simpleText": "1 month ago" },
+                                  "thumbnail": { "thumbnails": [{ "url": "//i.ytimg.com/vi/vid-two/hqdefault.jpg", "width": 480, "height": 270 }] },
+                                  "thumbnailOverlays": [
+                                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "再生済み" }, "style": "WATCHED" } }
+                                  ],
+                                  "menu": {
+                                    "menuRenderer": {
+                                      "items": [
+                                        {
+                                          "menuServiceItemRenderer": {
+                                            "serviceEndpoint": {
+                                              "playlistEditEndpoint": {
+                                                "playlistId": "WL",
+                                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-def" }]
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "playlistVideoRenderer": {
+                                  "videoId": "vid-three",
+                                  "title": { "simpleText": "Third Video" },
+                                  "shortBylineText": { "runs": [{ "text": "Channel Three" }] },
+                                  "lengthText": { "simpleText": "5:00" },
+                                  "publishedTimeText": { "simpleText": "3 years ago" },
+                                  "thumbnail": { "thumbnails": [] },
+                                  "menu": {
+                                    "menuRenderer": {
+                                      "items": [
+                                        {
+                                          "menuServiceItemRenderer": {
+                                            "serviceEndpoint": {
+                                              "playlistEditEndpoint": {
+                                                "playlistId": "WL",
+                                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-ghi" }]
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "continuationItemRenderer": {
+                                  "continuationEndpoint": {
+                                    "continuationCommand": { "token": "TOKEN_1" }
+                                  }
+                                }
+                              }
+                            ],
+                            "continuations": [
+                              { "nextContinuationData": { "continuation": "TOKEN_1", "clickTrackingParams": "x" } }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,86 @@
+[日本語](README.ja.md)
+
+# Watch Later Manager
+
+A **Chrome MV3 side-panel extension** for managing YouTube's **Watch Later** playlist—even when it grows to hundreds of videos.
+
+YouTube's native UI only loads a portion of the list at a time and forces you to remove videos one by one. Watch Later Manager calls YouTube's internal **InnerTube API** directly from your browser to fetch the full list, filter videos, bulk delete, and quick-watch—with **no API quota limits** (unlike YouTube Data API v3).
+
+![Watch Later Manager screenshot](docs/screenshot.png)
+
+## Features
+
+- **Full list view**: Automatically fetches all pages of your Watch Later playlist.
+- **Filters**: Search by title or channel, and filter by **All / Unwatched / Watched**.
+- **Channel filter**: Filter videos by channel with item counts per channel.
+- **Bulk delete & Undo**: Select multiple videos (or filter results) to delete in batches, with an Undo option and local audit log.
+- **Quick Watch & persistent 3-button controls**: Play videos from the panel with a live progress bar, plus persistent on-page buttons (**Next (Delete)**, **Random (Delete)**, **Skip**) and backup mini controls in the panel.
+- **CSV Export / Import**: Back up your list to CSV (all or filtered) or JSON, and re-import video IDs/URLs from CSV.
+- **Dark mode**: Automatically follows your system theme (`prefers-color-scheme: dark`).
+- **EN / Japanese switch**: Toggle the UI between English and Japanese (`日本語`) from the panel header.
+
+## Install
+
+### Option 1: From GitHub Releases
+
+1. Download `watch-later-manager-1.0.0.zip` from [GitHub Releases](../../releases) and extract it.
+2. Open `chrome://extensions` in Chrome.
+3. Enable **Developer mode** (top right).
+4. Click **Load unpacked** and select the extracted folder.
+
+### Option 2: From source
+
+1. Clone this repository:
+   ```sh
+   git clone https://github.com/watch-later-manager/watch-later-manager.git
+   ```
+2. Open `chrome://extensions` in Chrome, enable **Developer mode**, and click **Load unpacked** on the cloned folder.
+
+## Usage
+
+1. Sign in to YouTube and open your Watch Later page (`https://www.youtube.com/playlist?list=WL`).
+2. Click the **Watch Later Manager** icon in the Chrome toolbar to open the side panel.
+3. Use the search box, status chips, and channel dropdown to filter your list, select items to delete, or click **Play** / **Random Play** for Quick Watch.
+4. During Quick Watch, you can also use the 3 on-page buttons (**Next (Delete)**, **Random (Delete)**, **Skip**) even if the side panel is closed.
+
+When updating the extension, click **Reload** on `chrome://extensions` and reload any open YouTube tabs.
+
+## Language
+
+Click **EN** or **日本語** in the top-right header of the side panel to switch the interface language at any time. The selection is saved in browser storage.
+
+## How it works
+
+- `extract.js` runs in the page's `MAIN` world to read `ytcfg` and `ytInitialData` and pass them to the extension.
+- `engine.js` (with `engine-parser.js`, `engine-innertube.js`, `engine-delete.js`, `engine-controls.js`) runs in the `ISOLATED` world, calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
+- `panel.html` / `panel.css` / `panel*.js` power the Chrome Side Panel UI.
+- `background.js` (Service Worker) coordinates the side panel, per-tab Quick Watch state, and on-page button actions.
+
+## Privacy
+
+All data (cached list, settings, language preference, and audit log) stays locally in your browser. Nothing is sent to any external server or analytics service. See [PRIVACY.md](PRIVACY.md) for details.
+
+## Caveats
+
+- This extension uses YouTube's **unofficial internal API**. Changes on YouTube's side may break functionality at any time.
+- **Deletion is irreversible.** Always back up your playlist using **Export** or **Export CSV** before performing bulk deletions.
+- Not affiliated with, endorsed by, or connected to YouTube or Google. Use at your own risk.
+
+## Development
+
+```sh
+npm run verify   # Syntax check + unit tests
+npm test         # Run tests only
+npm run package  # Build dist/watch-later-manager-1.0.0.zip
+```
+
+For manual browser verification steps, see [docs/TESTING.md](docs/TESTING.md).
+
+## Roadmap
+
+- [ ] Firefox support (WebExtensions API compatibility)
+- [ ] Chrome Web Store release (TBD)
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Watch Later Manager"
+  },
+  "extDescription": {
+    "message": "YouTube の後で見る (Watch Later) を一括管理: 全件一覧・フィルタ・バルク削除・クイック視聴"
+  },
+  "extActionTitle": {
+    "message": "Watch Later Manager"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Watch Later Manager"
+  },
+  "extDescription": {
+    "message": "Manage YouTube Watch Later: full list, filters, bulk delete, and quick watch"
+  },
+  "extActionTitle": {
+    "message": "Watch Later Manager"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "watch-later-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome MV3 extension for managing YouTube Watch Later",
+  "scripts": {
+    "test": "node --test test/run-tests.js test/playback-tests.js test/i18n-tests.js test/csv-tests.js",
+    "verify": "node --check i18n.js && node --check engine-parser.js && node --check engine-innertube.js && node --check engine-delete.js && node --check engine-controls.js && node --check engine.js && node --check extract.js && node --check panel-csv.js && node --check panel-storage.js && node --check panel-bridge.js && node --check panel-list.js && node --check panel-delete.js && node --check panel-quickwatch.js && node --check panel.js && node --check background.js && npm test",
+    "package": "node scripts/package.mjs"
+  }
+}

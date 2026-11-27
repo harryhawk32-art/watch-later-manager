@@ -1,0 +1,78 @@
+{
+  "responseContext": {},
+  "continuationContents": {
+    "playlistVideoListContinuation": {
+      "contents": [
+        {
+          "appendContinuationItemsAction": {
+            "continuationItems": [
+              {
+                "playlistVideoRenderer": {
+                  "videoId": "vid-four",
+                  "title": { "simpleText": "Fourth Video" },
+                  "shortBylineText": { "runs": [{ "text": "Channel Four" }] },
+                  "lengthText": { "simpleText": "1:02:03" },
+                  "publishedTimeText": { "simpleText": "1 week ago" },
+                  "thumbnailOverlays": [
+                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "1:02:03" }, "style": "DEFAULT" } }
+                  ],
+                  "menu": {
+                    "menuRenderer": {
+                      "items": [
+                        {
+                          "menuServiceItemRenderer": {
+                            "serviceEndpoint": {
+                              "playlistEditEndpoint": {
+                                "playlistId": "WL",
+                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-4" }]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "playlistVideoRenderer": {
+                  "videoId": "vid-five",
+                  "title": { "simpleText": "Fifth Video" },
+                  "shortBylineText": { "runs": [{ "text": "Channel Five" }] },
+                  "lengthText": { "simpleText": "10:00" },
+                  "publishedTimeText": { "simpleText": "2 weeks ago" },
+                  "thumbnailOverlays": [
+                    { "thumbnailOverlayTimeStatusRenderer": { "text": { "simpleText": "10:00" }, "style": "DEFAULT" } }
+                  ],
+                  "menu": {
+                    "menuRenderer": {
+                      "items": [
+                        {
+                          "menuServiceItemRenderer": {
+                            "serviceEndpoint": {
+                              "playlistEditEndpoint": {
+                                "playlistId": "WL",
+                                "actions": [{ "action": "ACTION_REMOVE_VIDEO", "setVideoId": "set-5" }]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "continuationItemRenderer": {
+                  "continuationEndpoint": {
+                    "continuationCommand": { "token": "TOKEN_2" }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
