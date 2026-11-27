@@ -54,7 +54,7 @@ Click **EN** or **日本語** in the top-right header of the side panel to switc
 - `manifest.json` defines the MV3 extension, permissions, side panel, ES-module service worker, and content scripts.
 - `src/shared/` (`i18n.js`, `messages.js`, `playlist.js`, `csv.js`) provides shared localization, message constants, playlist filtering/export helpers, and CSV utilities.
 - `src/content/extract.js` runs in the page's `MAIN` world to read `ytcfg` and `ytInitialData` and pass them to the extension.
-- `src/content/loader.js` runs in the `ISOLATED` world and dynamically imports `src/content/main.js` (along with `parser.js`, `innertube.js`, `delete.js`, and `controls.js`), calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
+- `src/content/content.bundle.js` (bundled from `src/content/main.js`, `parser.js`, `innertube.js`, `delete.js`, and `controls.js`) runs as a classic script in the `ISOLATED` world, calling YouTube's InnerTube endpoints (`youtubei/v1/browse` and `youtubei/v1/browse/edit_playlist`) using your active browser session and rendering the on-page controls.
 - `src/panel/` (`index.html`, `panel.css`, `index.js`, `actions.js`, `list.js`, `quickwatch.js`, `log.js`, `bridge.js`, `state.js`) powers the Chrome Side Panel UI.
 - `src/background/` (`index.js`, `quickwatch.js`, `session.js`, `engine.js`) runs as the Service Worker coordinating the side panel, per-tab Quick Watch state, and on-page button actions.
 
@@ -71,13 +71,16 @@ All data (cached list, settings, language preference, and audit log) stays local
 ## Development
 
 ```sh
-npm install      # Install dev dependencies (TypeScript, ESLint, Prettier, @types/chrome)
-npm run verify   # Prettier check + ESLint + TypeScript check + unit tests
-npm test         # Run unit tests only
-npm run lint     # Run ESLint
-npm run typecheck # Run TypeScript check (jsconfig.json)
-npm run package  # Build dist/watch-later-manager-<version>.zip
+npm install       # Install dev dependencies (esbuild, TypeScript, ESLint, Prettier, @types/chrome)
+npm run build     # Bundle src/content/main.js into src/content/content.bundle.js
+npm run verify    # Bundle freshness check + Prettier check + ESLint + TypeScript check + unit tests
+npm test          # Run unit tests only
+npm run lint      # Run ESLint
+npm run typecheck # TypeScript check (jsconfig.json)
+npm run package   # Build dist/watch-later-manager-<version>.zip
 ```
+
+The `ISOLATED`-world content script is loaded as a bundled classic script (`src/content/content.bundle.js`). After editing any file under `src/content/`, run `npm run build` (staleness is caught by `npm run verify`).
 
 For manual browser verification steps, see [docs/TESTING.md](docs/TESTING.md).
 

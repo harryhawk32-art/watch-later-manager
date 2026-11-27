@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "icons": {
@@ -31,7 +31,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
-      "js": ["src/content/loader.js"],
+      "js": ["src/content/content.bundle.js"],
       "run_at": "document_idle"
     },
     {
@@ -39,12 +39,6 @@
       "js": ["src/content/extract.js"],
       "run_at": "document_start",
       "world": "MAIN"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["src/content/*.js", "src/shared/*.js"],
-      "matches": ["https://www.youtube.com/*"]
     }
   ]
 }

@@ -136,7 +136,7 @@ test('bridge.send: reinjects content scripts on first sendMessage failure and su
   assert.deepEqual(res, { ok: true, recovered: true });
   assert.equal(attempts, 2);
   assert.equal(executed.length, 2);
-  assert.deepEqual(executed[0].files, ['src/content/loader.js']);
+  assert.deepEqual(executed[0].files, ['src/content/content.bundle.js']);
   assert.deepEqual(executed[1].files, ['src/content/extract.js']);
   assert.equal(executed[1].world, 'MAIN');
 });

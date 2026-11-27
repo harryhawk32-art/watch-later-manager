@@ -9,7 +9,14 @@ const outFile = path.join(distDir, `watch-later-manager-${pkg.version}.zip`);
 
 fs.mkdirSync(distDir, { recursive: true });
 
+const CONTENT_ALLOWLIST = new Set(['src/content/content.bundle.js', 'src/content/extract.js']);
+
 function collectFiles() {
+  const bundlePath = path.join(rootDir, 'src/content/content.bundle.js');
+  if (!fs.existsSync(bundlePath)) {
+    throw new Error('Missing src/content/content.bundle.js. Run "npm run build" first.');
+  }
+
   const entries = [];
 
   const addFile = (relPath) => {
@@ -40,7 +47,11 @@ function collectFiles() {
   addFile('manifest.json');
   walkDir('_locales');
   walkDir('icons');
-  walkDir('src', (relPath) => /\.(js|html|css)$/.test(relPath) && !/\.(test\.js|d\.ts)$/.test(relPath));
+  walkDir('src', (relPath) => {
+    if (!/\.(js|html|css)$/.test(relPath) || /\.(test\.js|d\.ts)$/.test(relPath)) return false;
+    if (relPath.startsWith('src/content/')) return CONTENT_ALLOWLIST.has(relPath);
+    return true;
+  });
 
   return entries;
 }

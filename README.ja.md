@@ -54,7 +54,7 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 - `manifest.json` が MV3 拡張の権限・サイドパネル・ES モジュール版 Service Worker・Content Script の構成を定義します。
 - `src/shared/`（`i18n.js` / `messages.js` / `playlist.js` / `csv.js`）が共通の多言語対応・メッセージ定数・プレイリストのフィルタ/エクスポート・CSV 処理を提供します。
 - `src/content/extract.js` がページの `MAIN` world で動作し、`ytcfg` や `ytInitialData` を取得して拡張へ渡します。
-- `src/content/loader.js` が `ISOLATED` world で動作し、`src/content/main.js`（および `parser.js` / `innertube.js` / `delete.js` / `controls.js`）を読み込んで InnerTube API（`youtubei/v1/browse` / `youtubei/v1/browse/edit_playlist`）を呼び出し、ページ上の操作ボタンを描画します。
+- `src/content/content.bundle.js`（`src/content/main.js`・`parser.js`・`innertube.js`・`delete.js`・`controls.js` をバンドルした classic script）が `ISOLATED` world で動作し、InnerTube API（`youtubei/v1/browse` / `youtubei/v1/browse/edit_playlist`）を呼び出してページ上の操作ボタンを描画します。
 - `src/panel/`（`index.html` / `panel.css` / `index.js` / `actions.js` / `list.js` / `quickwatch.js` / `log.js` / `bridge.js` / `state.js`）が Chrome サイドパネル UI を構成します。
 - `src/background/`（`index.js` / `quickwatch.js` / `session.js` / `engine.js`）が Service Worker としてサイドパネル表示、タブごとのクイック視聴状態、ページ上ボタンの操作を管理します。
 
@@ -71,13 +71,16 @@ YouTube 純正 UI は一覧の一部しか読み込まず、削除も 1 件ず�
 ## 開発
 
 ```sh
-npm install       # 開発用ツール (TypeScript / ESLint / Prettier / @types/chrome) を導入
-npm run verify    # Prettier チェック + ESLint + TypeScript 型チェック + テスト
+npm install       # 開発用ツール (esbuild / TypeScript / ESLint / Prettier / @types/chrome) を導入
+npm run build     # src/content/main.js を src/content/content.bundle.js にバンドル
+npm run verify    # バンドル鮮度チェック + Prettier チェック + ESLint + TypeScript 型チェック + テスト
 npm test          # テストのみ実行
 npm run lint      # ESLint のみ実行
 npm run typecheck # TypeScript 型チェックのみ実行
 npm run package   # dist/watch-later-manager-<version>.zip を作成
 ```
+
+`ISOLATED` world の content script はバンドル済みの `src/content/content.bundle.js` として読み込まれます。`src/content/` 配下を編集したあとは `npm run build` を実行してください（未更新は `npm run verify` で検出されます）。
 
 実機ブラウザでの手動検証手順は [docs/TESTING.md](docs/TESTING.md) を参照してください。
 

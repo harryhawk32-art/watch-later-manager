@@ -9,7 +9,7 @@ import { sleep } from '../shared/playlist.js';
 import { log, setStatus } from './log.js';
 import { settings, state } from './state.js';
 
-const ENGINE_FILES = ['src/content/loader.js'];
+const ENGINE_FILES = ['src/content/content.bundle.js'];
 const EXTRACT_FILES = ['src/content/extract.js'];
 
 /**

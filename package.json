@@ -1,21 +1,23 @@
 {
   "name": "watch-later-manager",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "private": true,
   "description": "Chrome MV3 extension for managing YouTube Watch Later",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.js",
     "lint": "eslint .",
     "typecheck": "tsc -p jsconfig.json",
     "format": "prettier --write src test",
-    "verify": "prettier --check src test && eslint . && tsc -p jsconfig.json && npm test",
+    "verify": "node scripts/build.mjs --check && prettier --check src test && eslint . && tsc -p jsconfig.json && npm test",
     "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/chrome": "^0.3.8",
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",

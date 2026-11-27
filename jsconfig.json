@@ -11,5 +11,6 @@
     "resolveJsonModule": true,
     "types": ["chrome", "node"]
   },
-  "include": ["src/**/*.js", "test/**/*.test.js"]
+  "include": ["src/**/*.js", "test/**/*.test.js"],
+  "exclude": ["src/content/content.bundle.js"]
 }
