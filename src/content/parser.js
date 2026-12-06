@@ -13,6 +13,9 @@ import { pickTitle, safeText } from '../shared/playlist.js';
 /** @typedef {{ text?: string, navigationEndpoint?: { browseEndpoint?: { browseId?: string } } }} YtTextRun */
 /** @typedef {{ thumbnailOverlayProgressBarRenderer?: { percent?: number }, thumbnailOverlayTimeStatusRenderer?: { style?: string, text?: unknown } }} YtOverlay */
 /** @typedef {Record<string, unknown>} YtNode */
+/** @typedef {{ videoId: string | null, setVideoId: string | null, title: string, channelName: string, channelId: string, lengthText: string, publishedTimeText: string, percentWatched: number | null, thumbnailUrl: string | null }} LockupAccumulator */
+/** @typedef {{ metadataRows?: Array<{ metadataParts?: Array<{ text?: { content?: string, commandRuns?: Array<{ onTap?: { innertubeCommand?: { browseEndpoint?: { browseId?: string } } } }> } }> }> }} LockupContentMetadata */
+/** @typedef {{ image?: { sources?: Array<{ url?: string }> }, overlays?: Array<{ thumbnailBottomOverlayViewModel?: { badges?: Array<{ thumbnailBadgeViewModel?: { text?: string } }> } }> }} LockupThumbnailViewModel */
 
 /**
  * Check whether the current page URL is the target playlist page.
@@ -66,12 +69,13 @@ export function findFirstObject(root, predicate) {
  */
 function tokenFromContinuationItem(item) {
   const r =
-    /** @type {{ continuationItemRenderer?: { continuationEndpoint?: { continuationCommand?: { token?: string } }, button?: { buttonRenderer?: { command?: { continuationCommand?: { token?: string } } } } } } | null | undefined} */ (
+    /** @type {{ continuationItemRenderer?: { continuationEndpoint?: { continuationCommand?: { token?: string } }, button?: { buttonRenderer?: { command?: { continuationCommand?: { token?: string } } } } }, continuationItemViewModel?: { continuationCommand?: { innertubeCommand?: { continuationCommand?: { token?: string } } } } } | null | undefined} */ (
       item
     );
   return (
     r?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token ||
     r?.continuationItemRenderer?.button?.buttonRenderer?.command?.continuationCommand?.token ||
+    r?.continuationItemViewModel?.continuationCommand?.innertubeCommand?.continuationCommand?.token ||
     null
   );
 }
@@ -138,9 +142,68 @@ function applyLockupPercentWatched(rec, out) {
 }
 
 /**
+ * Extract channel browseId from lockup metadata text commandRuns.
+ * @param {{ commandRuns?: Array<{ onTap?: { innertubeCommand?: { browseEndpoint?: { browseId?: string } } } }> } | undefined} chText
+ * @returns {string}
+ */
+function pickLockupChannelId(chText) {
+  const runs = chText?.commandRuns;
+  if (!Array.isArray(runs) || !runs.length) return '';
+  const ep = runs[0]?.onTap?.innertubeCommand?.browseEndpoint;
+  return typeof ep?.browseId === 'string' ? ep.browseId : '';
+}
+
+/**
+ * Populate channel, channelId, and published time from a lockup contentMetadataViewModel.
+ * @param {LockupContentMetadata} meta
+ * @param {LockupAccumulator} out
+ */
+function applyLockupMetadata(meta, out) {
+  const rows = meta?.metadataRows;
+  if (!Array.isArray(rows)) return;
+  const chText = rows[0]?.metadataParts?.[0]?.text;
+  if (!out.channelName && chText?.content) out.channelName = safeText(chText.content);
+  if (!out.channelId) out.channelId = pickLockupChannelId(chText);
+  const pubPart = rows[1]?.metadataParts?.[1];
+  if (!out.publishedTimeText && pubPart?.text?.content) out.publishedTimeText = safeText(pubPart.text.content);
+}
+
+/**
+ * Extract the first duration badge text from lockup thumbnail overlays.
+ * @param {LockupThumbnailViewModel['overlays']} overlays
+ * @returns {string}
+ */
+function pickLockupBadgeText(overlays) {
+  if (!Array.isArray(overlays)) return '';
+  for (const ov of overlays) {
+    const badges = ov?.thumbnailBottomOverlayViewModel?.badges;
+    if (!Array.isArray(badges)) continue;
+    for (const b of badges) {
+      const text = b?.thumbnailBadgeViewModel?.text;
+      if (typeof text === 'string' && text) return safeText(text);
+    }
+  }
+  return '';
+}
+
+/**
+ * Populate thumbnailUrl and lengthText from a lockup thumbnailViewModel.
+ * @param {LockupThumbnailViewModel} tvm
+ * @param {LockupAccumulator} out
+ */
+function applyLockupThumbnail(tvm, out) {
+  const sources = tvm?.image?.sources;
+  if (!out.thumbnailUrl && Array.isArray(sources) && sources.length > 0) {
+    const lastUrl = sources[sources.length - 1]?.url;
+    if (typeof lastUrl === 'string' && lastUrl) out.thumbnailUrl = lastUrl;
+  }
+  if (!out.lengthText) out.lengthText = pickLockupBadgeText(tvm?.overlays);
+}
+
+/**
  * Populate lockup entry fields from a visited object node.
  * @param {YtNode} rec
- * @param {{ videoId: string | null, setVideoId: string | null, title: string, channelName: string, lengthText: string, publishedTimeText: string, percentWatched: number | null, thumbnailUrl: string | null }} out
+ * @param {LockupAccumulator} out
  */
 function applyLockupNodeFields(rec, out) {
   if (typeof rec.videoId === 'string' && !out.videoId) out.videoId = rec.videoId;
@@ -153,6 +216,12 @@ function applyLockupNodeFields(rec, out) {
   if (!out.channelName && byline && Array.isArray(byline.runs)) {
     out.channelName = safeText(byline.runs.map((x) => x?.text || '').join(''));
   }
+  if (rec.contentMetadataViewModel && typeof rec.contentMetadataViewModel === 'object') {
+    applyLockupMetadata(/** @type {LockupContentMetadata} */ (rec.contentMetadataViewModel), out);
+  }
+  if (rec.thumbnailViewModel && typeof rec.thumbnailViewModel === 'object') {
+    applyLockupThumbnail(/** @type {LockupThumbnailViewModel} */ (rec.thumbnailViewModel), out);
+  }
   applyLockupPercentWatched(rec, out);
 }
 
@@ -161,12 +230,13 @@ function applyLockupNodeFields(rec, out) {
  * @returns {PlaylistEntry | null}
  */
 function entryFromLockup(node) {
-  /** @type {{ videoId: string | null, setVideoId: string | null, title: string, channelName: string, lengthText: string, publishedTimeText: string, percentWatched: number | null, thumbnailUrl: string | null }} */
+  /** @type {LockupAccumulator} */
   const out = {
     videoId: null,
     setVideoId: null,
     title: '',
     channelName: '',
+    channelId: '',
     lengthText: '',
     publishedTimeText: '',
     percentWatched: null,
@@ -183,7 +253,7 @@ function entryFromLockup(node) {
     for (const v of vals) walk(v);
   })(node);
   if (!out.videoId) return null;
-  return { ...out, videoId: out.videoId, setVideoId: out.setVideoId || null, channelId: '' };
+  return { ...out, videoId: out.videoId, setVideoId: out.setVideoId || null };
 }
 
 /**

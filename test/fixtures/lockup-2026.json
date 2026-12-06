@@ -1,0 +1,267 @@
+{
+  "responseContext": {},
+  "onResponseReceivedActions": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "lockupViewModel": {
+              "contentId": "VIDEO_ID_01",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": {
+                "thumbnailViewModel": {
+                  "image": {
+                    "sources": [
+                      {
+                        "url": "https://i.ytimg.com/vi/VIDEO_ID_01/hqdefault.jpg?w=168",
+                        "width": 168,
+                        "height": 94
+                      },
+                      {
+                        "url": "https://i.ytimg.com/vi/VIDEO_ID_01/hqdefault.jpg?w=336",
+                        "width": 336,
+                        "height": 188
+                      }
+                    ]
+                  },
+                  "overlays": [
+                    {
+                      "thumbnailBottomOverlayViewModel": {
+                        "badges": [
+                          {
+                            "thumbnailBadgeViewModel": {
+                              "text": "12:34",
+                              "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "Example Video One"
+                  },
+                  "metadata": {
+                    "contentMetadataViewModel": {
+                      "metadataRows": [
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "Example Channel One",
+                                "commandRuns": [
+                                  {
+                                    "startIndex": 0,
+                                    "length": 19,
+                                    "onTap": {
+                                      "innertubeCommand": {
+                                        "browseEndpoint": {
+                                          "browseId": "UC_EXAMPLE_01"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "10K"
+                              }
+                            },
+                            {
+                              "text": {
+                                "content": "2 days ago"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "VIDEO_ID_02",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": {
+                "thumbnailViewModel": {
+                  "image": {
+                    "sources": [
+                      {
+                        "url": "https://i.ytimg.com/vi/VIDEO_ID_02/hqdefault.jpg?w=168",
+                        "width": 168,
+                        "height": 94
+                      },
+                      {
+                        "url": "https://i.ytimg.com/vi/VIDEO_ID_02/hqdefault.jpg?w=336",
+                        "width": 336,
+                        "height": 188
+                      }
+                    ]
+                  },
+                  "overlays": [
+                    {
+                      "thumbnailBottomOverlayViewModel": {
+                        "badges": [
+                          {
+                            "thumbnailBadgeViewModel": {
+                              "text": "1:02:03",
+                              "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "Example Video Two"
+                  },
+                  "metadata": {
+                    "contentMetadataViewModel": {
+                      "metadataRows": [
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "Example Channel Two",
+                                "commandRuns": [
+                                  {
+                                    "startIndex": 0,
+                                    "length": 19,
+                                    "onTap": {
+                                      "innertubeCommand": {
+                                        "browseEndpoint": {
+                                          "browseId": "UC_EXAMPLE_02"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "5.4K"
+                              }
+                            },
+                            {
+                              "text": {
+                                "content": "1 month ago"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "VIDEO_ID_03",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": {
+                "thumbnailViewModel": {
+                  "image": {
+                    "sources": [
+                      {
+                        "url": "https://i.ytimg.com/vi/VIDEO_ID_03/hqdefault.jpg?w=336",
+                        "width": 336,
+                        "height": 188
+                      }
+                    ]
+                  },
+                  "overlays": [
+                    {
+                      "thumbnailBottomOverlayViewModel": {
+                        "badges": [
+                          {
+                            "thumbnailBadgeViewModel": {
+                              "text": "0:45",
+                              "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "Example Video Three"
+                  },
+                  "metadata": {
+                    "contentMetadataViewModel": {
+                      "metadataRows": [
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "Example Channel Three"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "120"
+                              }
+                            },
+                            {
+                              "text": {
+                                "content": "1 year ago"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "continuationItemViewModel": {
+              "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+              "continuationCommand": {
+                "innertubeCommand": {
+                  "continuationCommand": {
+                    "token": "CONTINUATION_TOKEN_2026",
+                    "request": "CONTINUATION_REQUEST_TYPE_BROWSE"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

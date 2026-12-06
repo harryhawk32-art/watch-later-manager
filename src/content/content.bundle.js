@@ -798,10 +798,10 @@ ${e.responseText || ""}`;
   }
   function tokenFromContinuationItem(item) {
     const r = (
-      /** @type {{ continuationItemRenderer?: { continuationEndpoint?: { continuationCommand?: { token?: string } }, button?: { buttonRenderer?: { command?: { continuationCommand?: { token?: string } } } } } } | null | undefined} */
+      /** @type {{ continuationItemRenderer?: { continuationEndpoint?: { continuationCommand?: { token?: string } }, button?: { buttonRenderer?: { command?: { continuationCommand?: { token?: string } } } } }, continuationItemViewModel?: { continuationCommand?: { innertubeCommand?: { continuationCommand?: { token?: string } } } } } | null | undefined} */
       item
     );
-    return r?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token || r?.continuationItemRenderer?.button?.buttonRenderer?.command?.continuationCommand?.token || null;
+    return r?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token || r?.continuationItemRenderer?.button?.buttonRenderer?.command?.continuationCommand?.token || r?.continuationItemViewModel?.continuationCommand?.innertubeCommand?.continuationCommand?.token || null;
   }
   function percentFromOverlays(r) {
     for (const ov of r?.thumbnailOverlays || []) {
@@ -855,6 +855,41 @@ ${e.responseText || ""}`;
       out.percentWatched = 100;
     }
   }
+  function pickLockupChannelId(chText) {
+    const runs = chText?.commandRuns;
+    if (!Array.isArray(runs) || !runs.length) return "";
+    const ep = runs[0]?.onTap?.innertubeCommand?.browseEndpoint;
+    return typeof ep?.browseId === "string" ? ep.browseId : "";
+  }
+  function applyLockupMetadata(meta, out) {
+    const rows = meta?.metadataRows;
+    if (!Array.isArray(rows)) return;
+    const chText = rows[0]?.metadataParts?.[0]?.text;
+    if (!out.channelName && chText?.content) out.channelName = safeText(chText.content);
+    if (!out.channelId) out.channelId = pickLockupChannelId(chText);
+    const pubPart = rows[1]?.metadataParts?.[1];
+    if (!out.publishedTimeText && pubPart?.text?.content) out.publishedTimeText = safeText(pubPart.text.content);
+  }
+  function pickLockupBadgeText(overlays) {
+    if (!Array.isArray(overlays)) return "";
+    for (const ov of overlays) {
+      const badges = ov?.thumbnailBottomOverlayViewModel?.badges;
+      if (!Array.isArray(badges)) continue;
+      for (const b of badges) {
+        const text = b?.thumbnailBadgeViewModel?.text;
+        if (typeof text === "string" && text) return safeText(text);
+      }
+    }
+    return "";
+  }
+  function applyLockupThumbnail(tvm, out) {
+    const sources = tvm?.image?.sources;
+    if (!out.thumbnailUrl && Array.isArray(sources) && sources.length > 0) {
+      const lastUrl = sources[sources.length - 1]?.url;
+      if (typeof lastUrl === "string" && lastUrl) out.thumbnailUrl = lastUrl;
+    }
+    if (!out.lengthText) out.lengthText = pickLockupBadgeText(tvm?.overlays);
+  }
   function applyLockupNodeFields(rec, out) {
     if (typeof rec.videoId === "string" && !out.videoId) out.videoId = rec.videoId;
     if (typeof rec.contentId === "string" && !out.videoId) out.videoId = rec.contentId;
@@ -869,6 +904,20 @@ ${e.responseText || ""}`;
     if (!out.channelName && byline && Array.isArray(byline.runs)) {
       out.channelName = safeText(byline.runs.map((x) => x?.text || "").join(""));
     }
+    if (rec.contentMetadataViewModel && typeof rec.contentMetadataViewModel === "object") {
+      applyLockupMetadata(
+        /** @type {LockupContentMetadata} */
+        rec.contentMetadataViewModel,
+        out
+      );
+    }
+    if (rec.thumbnailViewModel && typeof rec.thumbnailViewModel === "object") {
+      applyLockupThumbnail(
+        /** @type {LockupThumbnailViewModel} */
+        rec.thumbnailViewModel,
+        out
+      );
+    }
     applyLockupPercentWatched(rec, out);
   }
   function entryFromLockup(node) {
@@ -877,6 +926,7 @@ ${e.responseText || ""}`;
       setVideoId: null,
       title: "",
       channelName: "",
+      channelId: "",
       lengthText: "",
       publishedTimeText: "",
       percentWatched: null,
@@ -895,7 +945,7 @@ ${e.responseText || ""}`;
       for (const v of vals) walk(v);
     })(node);
     if (!out.videoId) return null;
-    return { ...out, videoId: out.videoId, setVideoId: out.setVideoId || null, channelId: "" };
+    return { ...out, videoId: out.videoId, setVideoId: out.setVideoId || null };
   }
   function entryFromRenderer(raw) {
     if (!raw || typeof raw !== "object") return null;
