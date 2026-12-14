@@ -14,10 +14,10 @@ import { filteredEntries, qw, saveSettings, settings, state } from './state.js';
  */
 
 /** @type {{ onPlay: (index: number) => void, onDelete: (entry: PlaylistEntry) => void }} */
-let listHandlers = {
-  onPlay: () => {},
-  onDelete: () => {},
-};
+let listHandlers = { onPlay: () => {}, onDelete: () => {} };
+
+/** @type {number} */
+let renderGeneration = 0;
 
 /**
  * Register row action callbacks for Play and Delete buttons.
@@ -141,8 +141,10 @@ export function renderList() {
   const items = filteredEntries();
   updateCsvScopeLabels();
   const frag = document.createDocumentFragment();
+  const generation = ++renderGeneration;
   let i = 0;
   const step = () => {
+    if (generation !== renderGeneration) return;
     const end = Math.min(i + 200, items.length);
     for (; i < end; i += 1) frag.appendChild(buildRow(items[i], i));
     listEl.appendChild(frag);

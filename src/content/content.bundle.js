@@ -723,7 +723,7 @@
   var CONFIG = Object.freeze({
     WL_PARAMS: "CAFAAQ%3D%3D",
     ORDER_OLDEST: 2,
-    VERSION: "1.0.0"
+    VERSION: "1.3.1"
   });
   var DEFAULT_SETTINGS = Object.freeze({
     batchSize: 10,
@@ -1233,7 +1233,14 @@ ${e.responseText || ""}`;
     const key = `${name}=`;
     for (const part of document.cookie.split(";")) {
       const trimmed = part.trim();
-      if (trimmed.startsWith(key)) return decodeURIComponent(trimmed.slice(key.length));
+      if (trimmed.startsWith(key)) {
+        const raw = trimmed.slice(key.length);
+        try {
+          return decodeURIComponent(raw);
+        } catch {
+          return raw;
+        }
+      }
     }
     return "";
   }
@@ -1346,6 +1353,7 @@ ${e.responseText || ""}`;
       }
       return added;
     };
+    const startedAt = nowIso();
     const first = await youtubeiRequest("browse", buildPlaylistBrowseBody(context, playlistId));
     const p1 = extractEntriesAndContinuation(first);
     pushUnique(p1.entries);
@@ -1369,7 +1377,7 @@ ${e.responseText || ""}`;
       entries,
       metadata: extractPlaylistMetadata(first),
       sortState: extractSortState(first),
-      scan: { pagesFetched: page, startedAt: nowIso(), finishedAt: nowIso(), unique: entries.length }
+      scan: { pagesFetched: page, startedAt, finishedAt: nowIso(), unique: entries.length }
     };
   }
   async function editPlaylist(actions, context, playlistId, errorKey, maxAttempts = 2) {
@@ -1505,39 +1513,44 @@ ${e.responseText || ""}`;
   }
   async function deleteOldestN(n, opts = {}) {
     const scanThrottle = clampInt(opts.scanThrottleMs, 50, 0, 1e4);
+    const count = Math.max(0, Math.floor(Number(n) || 0));
     const logMsg = opts.log || (() => {
     });
-    logMsg(t("logDeleteOldestStart", { n }));
+    logMsg(t("logDeleteOldestStart", { n: count }));
     const first = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: scanThrottle, log: logMsg });
     const originalOrder = first.sortState?.selectedOrder ?? null;
-    await ensurePlaylistOrder(CONFIG.ORDER_OLDEST, logMsg);
-    const res = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: scanThrottle, log: logMsg });
-    const r = await deleteEntries(
-      res.entries.slice(0, n).filter((e) => e.setVideoId),
-      {
-        batchSize: clampInt(opts.batchSize, 10, 1, 50),
-        throttleMs: clampInt(opts.throttleMs, 300, 0, 6e4),
-        retryDelayMs: 800,
-        maxRetries: 3,
-        allowRescan: true,
-        log: logMsg
-      }
-    );
-    if (originalOrder !== null && originalOrder !== CONFIG.ORDER_OLDEST) {
-      try {
-        await editPlaylist(
-          [{ action: "ACTION_SET_PLAYLIST_VIDEO_ORDER", playlistVideoOrder: originalOrder }],
-          getClientContext(),
-          "WL",
-          "errSortApiFailed"
-        );
-        logMsg(t("logOrderRestored"));
-      } catch (err) {
-        const errObj = (
-          /** @type {{ message?: string }} */
-          err || {}
-        );
-        logMsg(t("logOrderRestoreFailed", { message: errObj.message || String(err) }));
+    let r;
+    try {
+      await ensurePlaylistOrder(CONFIG.ORDER_OLDEST, logMsg);
+      const res = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: scanThrottle, log: logMsg });
+      r = await deleteEntries(
+        res.entries.slice(0, count).filter((e) => e.setVideoId),
+        {
+          batchSize: clampInt(opts.batchSize, 10, 1, 50),
+          throttleMs: clampInt(opts.throttleMs, 300, 0, 6e4),
+          retryDelayMs: 800,
+          maxRetries: 3,
+          allowRescan: true,
+          log: logMsg
+        }
+      );
+    } finally {
+      if (originalOrder !== null && originalOrder !== CONFIG.ORDER_OLDEST) {
+        try {
+          await editPlaylist(
+            [{ action: "ACTION_SET_PLAYLIST_VIDEO_ORDER", playlistVideoOrder: originalOrder }],
+            getClientContext(),
+            "WL",
+            "errSortApiFailed"
+          );
+          logMsg(t("logOrderRestored"));
+        } catch (err) {
+          const errObj = (
+            /** @type {{ message?: string }} */
+            err || {}
+          );
+          logMsg(t("logOrderRestoreFailed", { message: errObj.message || String(err) }));
+        }
       }
     }
     return r;
@@ -1660,7 +1673,7 @@ ${e.responseText || ""}`;
   }
   async function handleSetSort(req, ctx) {
     const order = Number(req.order);
-    if (!Number.isFinite(order)) return { ok: false, error: t("errInvalidSortOrder") };
+    if (!Number.isFinite(order) || !Number.isInteger(order)) return { ok: false, error: t("errInvalidSortOrder") };
     return { ok: true, result: { sortState: await ensurePlaylistOrder(order, progLog, ctx.playlistId) } };
   }
   var IMMEDIATE_MESSAGE_TYPES = /* @__PURE__ */ new Set([

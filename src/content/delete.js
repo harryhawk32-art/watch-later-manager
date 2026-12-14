@@ -194,35 +194,41 @@ export async function deleteEntries(entries, opts = {}) {
  */
 export async function deleteOldestN(n, opts = {}) {
   const scanThrottle = clampInt(opts.scanThrottleMs, 50, 0, 10000);
+  const count = Math.max(0, Math.floor(Number(n) || 0));
   const logMsg = opts.log || (() => {});
-  logMsg(t('logDeleteOldestStart', { n }));
+  logMsg(t('logDeleteOldestStart', { n: count }));
   const first = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: scanThrottle, log: logMsg });
   const originalOrder = first.sortState?.selectedOrder ?? null;
-  await ensurePlaylistOrder(CONFIG.ORDER_OLDEST, logMsg);
-  const res = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: scanThrottle, log: logMsg });
-  const r = await deleteEntries(
-    res.entries.slice(0, n).filter((e) => e.setVideoId),
-    {
-      batchSize: clampInt(opts.batchSize, 10, 1, 50),
-      throttleMs: clampInt(opts.throttleMs, 300, 0, 60000),
-      retryDelayMs: 800,
-      maxRetries: 3,
-      allowRescan: true,
-      log: logMsg,
-    },
-  );
-  if (originalOrder !== null && originalOrder !== CONFIG.ORDER_OLDEST) {
-    try {
-      await editPlaylist(
-        [{ action: 'ACTION_SET_PLAYLIST_VIDEO_ORDER', playlistVideoOrder: originalOrder }],
-        getClientContext(),
-        'WL',
-        'errSortApiFailed',
-      );
-      logMsg(t('logOrderRestored'));
-    } catch (err) {
-      const errObj = /** @type {{ message?: string }} */ (err || {});
-      logMsg(t('logOrderRestoreFailed', { message: errObj.message || String(err) }));
+  /** @type {DeleteResult} */
+  let r;
+  try {
+    await ensurePlaylistOrder(CONFIG.ORDER_OLDEST, logMsg);
+    const res = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: scanThrottle, log: logMsg });
+    r = await deleteEntries(
+      res.entries.slice(0, count).filter((e) => e.setVideoId),
+      {
+        batchSize: clampInt(opts.batchSize, 10, 1, 50),
+        throttleMs: clampInt(opts.throttleMs, 300, 0, 60000),
+        retryDelayMs: 800,
+        maxRetries: 3,
+        allowRescan: true,
+        log: logMsg,
+      },
+    );
+  } finally {
+    if (originalOrder !== null && originalOrder !== CONFIG.ORDER_OLDEST) {
+      try {
+        await editPlaylist(
+          [{ action: 'ACTION_SET_PLAYLIST_VIDEO_ORDER', playlistVideoOrder: originalOrder }],
+          getClientContext(),
+          'WL',
+          'errSortApiFailed',
+        );
+        logMsg(t('logOrderRestored'));
+      } catch (err) {
+        const errObj = /** @type {{ message?: string }} */ (err || {});
+        logMsg(t('logOrderRestoreFailed', { message: errObj.message || String(err) }));
+      }
     }
   }
   return r;

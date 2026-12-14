@@ -106,6 +106,42 @@ test('aggregateChannels: counts channels sorted by count desc then name asc', ()
   ]);
 });
 
+test('extractVideoIdFromUrl: malformed percent escape does not throw', () => {
+  assert.strictEqual(extractVideoIdFromUrl('?v=%E0%A4%A'), '%E0%A4%A');
+});
+
+test('extractVideoIdFromUrl: supports youtu.be, shorts and embed paths', () => {
+  assert.strictEqual(extractVideoIdFromUrl('https://youtu.be/abc123XYZ?t=10'), 'abc123XYZ');
+  assert.strictEqual(extractVideoIdFromUrl('https://www.youtube.com/shorts/short001'), 'short001');
+  assert.strictEqual(extractVideoIdFromUrl('https://www.youtube.com/embed/embed001'), 'embed001');
+});
+
+test('parseCsvRows: quote in the middle of an unquoted cell is literal', () => {
+  assert.deepStrictEqual(parseCsvRows('a"b,c'), [['a"b', 'c']]);
+  assert.deepStrictEqual(parseCsvRows('"a,b",c'), [['a,b', 'c']]);
+});
+
+test('parseCsvImport: a malformed URL row does not abort the whole import', () => {
+  const res = parseCsvImport('url\nhttps://www.youtube.com/watch?v=good1\n?v=%E0%A4%A');
+  assert.deepStrictEqual(res.videoIds, ['good1', '%E0%A4%A']);
+});
+
+test('serializeCsv: formula-leading title/channel are neutralized, videoId is untouched', () => {
+  const rows = parseCsvRows(
+    serializeCsv([
+      { videoId: '-abc123', title: '=2+5+cmd', channelName: '@evil', lengthText: '1:00', percentWatched: 0 },
+    ]),
+  );
+  assert.deepStrictEqual(rows[1], [
+    '-abc123',
+    "'=2+5+cmd",
+    "'@evil",
+    '1:00',
+    '0',
+    'https://www.youtube.com/watch?v=-abc123',
+  ]);
+});
+
 test('filterEntries: channel filter combines with status and query filters', () => {
   const entries = [
     { videoId: '1', title: 'JS Basics', channelName: 'DevCh', percentWatched: 0, lengthText: '5:00' },

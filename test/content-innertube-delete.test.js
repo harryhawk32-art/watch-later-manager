@@ -17,9 +17,9 @@ globalThis.setTimeout = /** @type {typeof setTimeout} */ (
   )
 );
 
-const { ensureLifted, fetchAllWatchLaterEntries, getLiftedState, setLiftedPayload } =
+const { ensureLifted, fetchAllWatchLaterEntries, getClientContext, getLiftedState, getSessionIndex, setLiftedPayload } =
   await import('../src/content/innertube.js');
-const { deleteEntries } = await import('../src/content/delete.js');
+const { deleteEntries, deleteOldestN } = await import('../src/content/delete.js');
 
 /**
  * @param {string[]} videoIds
@@ -332,4 +332,181 @@ test('deleteEntries: 409 conflict triggers single rescan, drops missing entry as
     [{ videoId: 'b', setVideoId: 'sb-fresh' }],
   );
   assert.equal(editCalls, 2);
+});
+
+/**
+ * Browse response with menu setVideoIds and a sort menu selecting `selectedOrder`.
+ * @param {string[]} videoIds
+ * @param {number} selectedOrder
+ * @returns {Record<string, unknown>}
+ */
+function makeSortedBrowseResponse(videoIds, selectedOrder) {
+  return {
+    contents: {
+      twoColumnBrowseResultsRenderer: {
+        tabs: [
+          {
+            tabRenderer: {
+              content: {
+                sectionListRenderer: {
+                  contents: [
+                    {
+                      itemSectionRenderer: {
+                        contents: [
+                          {
+                            playlistVideoListRenderer: {
+                              sortFilterMenu: {
+                                sortFilterSubMenuRenderer: {
+                                  subMenuItems: [
+                                    {
+                                      title: 'Oldest',
+                                      selected: selectedOrder === 2,
+                                      serviceEndpoint: {
+                                        playlistEditEndpoint: {
+                                          actions: [
+                                            { action: 'ACTION_SET_PLAYLIST_VIDEO_ORDER', playlistVideoOrder: 2 },
+                                          ],
+                                        },
+                                      },
+                                    },
+                                    {
+                                      title: 'Newest',
+                                      selected: selectedOrder === 1,
+                                      serviceEndpoint: {
+                                        playlistEditEndpoint: {
+                                          actions: [
+                                            { action: 'ACTION_SET_PLAYLIST_VIDEO_ORDER', playlistVideoOrder: 1 },
+                                          ],
+                                        },
+                                      },
+                                    },
+                                  ],
+                                },
+                              },
+                              contents: videoIds.map((id) => ({
+                                playlistVideoRenderer: {
+                                  videoId: id,
+                                  title: { simpleText: `Title ${id}` },
+                                  menu: {
+                                    menuRenderer: {
+                                      items: [
+                                        {
+                                          menuServiceItemRenderer: {
+                                            serviceEndpoint: {
+                                              playlistEditEndpoint: {
+                                                actions: [{ action: 'ACTION_REMOVE_VIDEO', setVideoId: `set-${id}` }],
+                                              },
+                                            },
+                                          },
+                                        },
+                                      ],
+                                    },
+                                  },
+                                },
+                              })),
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  };
+}
+
+test('fetchAllWatchLaterEntries: scan.startedAt is captured before fetching', async () => {
+  setLiftedPayload({ ytcfg: { INNERTUBE_API_KEY: 'key123' } });
+  activeFetch = async () => {
+    const start = Date.now();
+    while (Date.now() - start < 5) {
+      /* busy-wait so startedAt and finishedAt land in different milliseconds */
+    }
+    return { ok: true, json: async () => makeBrowseResponse(['v1']) };
+  };
+  const res = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: 0 });
+  assert.ok(res.scan.startedAt < res.scan.finishedAt, `${res.scan.startedAt} should be before ${res.scan.finishedAt}`);
+});
+
+test('youtubeiRequest: malformed percent-escape in SAPISID cookie does not throw URIError', async () => {
+  setLiftedPayload({ ytcfg: { INNERTUBE_API_KEY: 'key123' } });
+  /** @type {any} */
+  let seenAuth = null;
+  activeFetch = async (_url, init) => {
+    seenAuth = init.headers;
+    return { ok: true, json: async () => makeBrowseResponse(['v1']) };
+  };
+  const originalCookie = dom.doc.cookie;
+  dom.doc.cookie = 'SAPISID=%E0%A4%A';
+  try {
+    const res = await fetchAllWatchLaterEntries({ quiet: true, throttleMs: 0 });
+    assert.equal(res.entries.length, 1);
+    assert.match(seenAuth?.authorization || '', /SAPISIDHASH/);
+  } finally {
+    dom.doc.cookie = originalCookie;
+  }
+});
+
+test('deleteOldestN: negative n deletes nothing', async () => {
+  setLiftedPayload({ ytcfg: { INNERTUBE_API_KEY: 'key123' } });
+  /** @type {any[]} */
+  const editActions = [];
+  let browseCount = 0;
+  activeFetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    if (url.includes('browse/edit_playlist')) {
+      editActions.push(body.actions[0]);
+      return { ok: true, json: async () => ({ status: 'STATUS_SUCCEEDED' }) };
+    }
+    browseCount += 1;
+    return { ok: true, json: async () => makeSortedBrowseResponse(['v1', 'v2', 'v3'], browseCount === 1 ? 1 : 2) };
+  };
+  const res = await deleteOldestN(-1, { scanThrottleMs: 0, throttleMs: 0 });
+  assert.equal(res.deleted.length, 0);
+  assert.equal(editActions.filter((a) => a.action === 'ACTION_REMOVE_VIDEO').length, 0);
+});
+
+test('deleteOldestN: original sort order is restored when the second scan fails', async () => {
+  setLiftedPayload({ ytcfg: { INNERTUBE_API_KEY: 'key123' } });
+  /** @type {any[]} */
+  const editActions = [];
+  let browseCount = 0;
+  activeFetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    if (url.includes('browse/edit_playlist')) {
+      editActions.push(body.actions[0]);
+      return { ok: true, json: async () => ({ status: 'STATUS_SUCCEEDED' }) };
+    }
+    browseCount += 1;
+    if (browseCount === 1) return { ok: true, json: async () => makeSortedBrowseResponse(['v1'], 1) };
+    if (browseCount === 2) return { ok: true, json: async () => makeSortedBrowseResponse(['v1'], 2) };
+    return { ok: false, status: 500, text: async () => 'Boom' };
+  };
+  await assert.rejects(() => deleteOldestN(1, { scanThrottleMs: 0, throttleMs: 0 }), /500/);
+  const orderEdits = editActions.filter((a) => a.action === 'ACTION_SET_PLAYLIST_VIDEO_ORDER');
+  assert.deepEqual(
+    orderEdits.map((a) => a.playlistVideoOrder),
+    [2, 1],
+  );
+});
+
+test('getClientContext/getSessionIndex: defaults and visitorData handling', () => {
+  setLiftedPayload({
+    ytcfg: { INNERTUBE_CLIENT_VERSION: '9.9', HL: 'en', GL: 'US', SESSION_INDEX: '3' },
+  });
+  assert.deepEqual(getClientContext(), {
+    client: { clientName: 'WEB', clientVersion: '9.9', hl: 'en', gl: 'US' },
+  });
+  assert.strictEqual(getSessionIndex(), '3');
+
+  setLiftedPayload({ ytcfg: { VISITOR_DATA: 'vd-1', SESSION_INDEX: '' } });
+  assert.deepEqual(getClientContext(), {
+    client: { clientName: 'WEB', clientVersion: '2.20260101.00.00', hl: 'ja', gl: 'JP', visitorData: 'vd-1' },
+  });
+  assert.strictEqual(getSessionIndex(), undefined);
 });

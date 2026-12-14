@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 /** @type {any} */
 let activeChrome = null;
@@ -38,7 +39,7 @@ globalThis.setTimeout = /** @type {typeof setTimeout} */ (
 const { playbackAction, handlePlaybackMessage } = await import('../src/background/quickwatch.js');
 const { bootstrapPlayback, deleteWithRecovery, getSession, locks, saveSession } =
   await import('../src/background/session.js');
-const { navigateVideo } = await import('../src/background/engine.js');
+const { engineRequest, navigateVideo } = await import('../src/background/engine.js');
 const { MSG } = await import('../src/shared/messages.js');
 
 /**
@@ -77,8 +78,17 @@ function setupChrome(opts = {}, store = {}) {
       },
     },
     scripting: {
-      /** @param {{ func?: { name?: string }, args?: any[] }} req */
+      /** @param {{ func?: { name?: string }, args?: any[], files?: string[] }} req */
       executeScript: async (req) => {
+        if (req.files) {
+          calls.push(['inject', req.files]);
+          for (const file of req.files) {
+            if (!fs.existsSync(new URL(`../${file}`, import.meta.url))) {
+              throw new Error(`Could not load file: ${file}`);
+            }
+          }
+          return [{}];
+        }
         const name = req.func?.name;
         if (name === 'clickYoutubeLink') {
           calls.push(['spa', req.args?.[0]]);
@@ -119,6 +129,9 @@ function setupChrome(opts = {}, store = {}) {
       /** @param {number} id @param {Record<string, any>} msg */
       sendMessage: async (id, msg) => {
         calls.push(['tabs.sendMessage', id, msg.type]);
+        if (opts.failFirstSend && calls.filter((c) => c[0] === 'tabs.sendMessage').length === 1) {
+          throw new Error('Receiving end does not exist');
+        }
         if (msg.type === MSG.PING) {
           if (opts.pingFail) throw new Error('ping failed');
           return { ok: true, sessionIndex: opts.sessionIndex ?? 0 };
@@ -301,4 +314,20 @@ test('navigateVideo: rejects invalid URL, reloads when tab URL already matches a
 
   setupChrome({ spaThrows: true, neverPlay: true });
   await assert.rejects(() => navigateVideo(11, 'https://www.youtube.com/watch?v=v2'), /playback|再生開始/);
+});
+
+test('engineRequest: reinjects files that ship with the extension when the first send fails', async () => {
+  const { calls } = setupChrome({ failFirstSend: true });
+  const res = await engineRequest(1, { type: MSG.PING });
+  assert.equal(res.ok, true);
+  const injects = calls.filter((c) => c[0] === 'inject').map((c) => c[1]);
+  assert.deepEqual(injects, [['src/content/content.bundle.js'], ['src/content/extract.js']]);
+});
+
+test('playbackAction: tab without a URL rejects with the not-a-YouTube-page error', async () => {
+  setupChrome({ tabUrl: '' });
+  await assert.rejects(
+    () => playbackAction(1, 'next'),
+    /Please operate on a YouTube page|YouTubeのページで操作してください/,
+  );
 });

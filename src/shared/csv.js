@@ -36,14 +36,23 @@ export function escapeCsvCell(value) {
 }
 
 /**
+ * Prefix a leading apostrophe to free-text values that spreadsheet apps treat as formulas.
+ * @param {string} value
+ * @returns {string}
+ */
+function guardCsvFormula(value) {
+  return /^[=+\-@]/.test(value) ? `'${value}` : value;
+}
+
+/**
  * Format a playlist entry into one CSV row.
  * @param {PlaylistEntry} entry
  * @returns {string}
  */
 function entryToCsvRow(entry) {
   const videoId = entry && entry.videoId ? String(entry.videoId) : '';
-  const title = entry && entry.title ? String(entry.title) : '';
-  const channel = entry && entry.channelName ? String(entry.channelName) : '';
+  const title = guardCsvFormula(entry && entry.title ? String(entry.title) : '');
+  const channel = guardCsvFormula(entry && entry.channelName ? String(entry.channelName) : '');
   const duration = entry && entry.lengthText ? String(entry.lengthText) : '';
   const percentWatched =
     entry && entry.percentWatched !== null && entry.percentWatched !== undefined ? String(entry.percentWatched) : '';
@@ -66,6 +75,20 @@ export function serializeCsv(entries) {
 }
 
 /**
+ * Consume one character inside a quoted CSV cell.
+ * @param {string} src
+ * @param {number} index
+ * @param {string} cell
+ * @returns {{ cell: string, index: number, closed: boolean }}
+ */
+function consumeQuotedChar(src, index, cell) {
+  const ch = src[index];
+  if (ch !== '"') return { cell: cell + ch, index, closed: false };
+  if (src[index + 1] === '"') return { cell: `${cell}"`, index: index + 1, closed: false };
+  return { cell, index, closed: true };
+}
+
+/**
  * Parse raw CSV text into a 2D array of cells.
  * @param {string} text
  * @returns {string[][]}
@@ -81,20 +104,14 @@ export function parseCsvRows(text) {
   for (let i = 0; i < src.length; i += 1) {
     const ch = src[i];
     if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cell += ch;
-      }
+      const consumed = consumeQuotedChar(src, i, cell);
+      cell = consumed.cell;
+      i = consumed.index;
+      if (consumed.closed) inQuotes = false;
       continue;
     }
 
-    if (ch === '"') {
+    if (ch === '"' && cell.length === 0) {
       inQuotes = true;
     } else if (ch === ',') {
       row.push(cell);
@@ -135,11 +152,19 @@ export function extractVideoIdFromUrl(urlStr) {
     const u = new URL(raw);
     const v = u.searchParams.get('v');
     if (v) return v.trim();
+    const segments = u.pathname.split('/').filter(Boolean);
+    if (u.hostname === 'youtu.be' && segments[0]) return segments[0].trim();
+    if ((segments[0] === 'shorts' || segments[0] === 'embed') && segments[1]) return segments[1].trim();
   } catch {
     /* fallback to regex for partial/non-standard URLs */
   }
   const m = raw.match(/(?:^|[?&])v=([^&#]+)/);
-  return m ? decodeURIComponent(m[1]).trim() : '';
+  if (!m) return '';
+  try {
+    return decodeURIComponent(m[1]).trim();
+  } catch {
+    return m[1].trim();
+  }
 }
 
 /**

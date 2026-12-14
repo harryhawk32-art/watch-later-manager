@@ -153,10 +153,13 @@ test('handleMessage: PING returns target status, keySource, lifted flags, and se
 
 test('handleMessage: LIST_ALL, DELETE, ADD, DELETE_OLDEST_N, SET_SORT dispatch and return expected shapes', async () => {
   setLiftedReady();
+  /** @type {unknown[]} */
+  const setOrderValues = [];
   activeFetch = async (url, init) => {
     const body = JSON.parse(init.body);
     if (url.includes('browse/edit_playlist')) {
       if (body.actions?.[0]?.action === 'ACTION_SET_PLAYLIST_VIDEO_ORDER') {
+        setOrderValues.push(body.actions[0].playlistVideoOrder);
         return {
           ok: true,
           json: async () => ({
@@ -268,6 +271,11 @@ test('handleMessage: LIST_ALL, DELETE, ADD, DELETE_OLDEST_N, SET_SORT dispatch a
   const badSort = await dispatchMessage({ source: MSG.SOURCE_WLM, type: MSG.SET_SORT, order: 'not-a-number' });
   assert.equal(badSort.response.ok, false);
   assert.match(badSort.response.error, /sort|並び順/i);
+
+  const floatSort = await dispatchMessage({ source: MSG.SOURCE_WLM, type: MSG.SET_SORT, order: 1.5 });
+  assert.equal(floatSort.response.ok, false);
+  assert.match(floatSort.response.error, /sort|並び順/i);
+  assert.ok(!setOrderValues.includes(1.5), 'fractional sort order must not reach the API');
 
   const okSort = await dispatchMessage({ source: MSG.SOURCE_WLM, type: MSG.SET_SORT, order: 2 });
   assert.equal(okSort.response.ok, true);

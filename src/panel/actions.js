@@ -105,7 +105,8 @@ async function undoDelete() {
   hideUndoToast();
   try {
     await send({ type: MSG.ADD, videoId: e.videoId });
-    state.entries = [e, ...state.entries.filter((x) => x.videoId !== e.videoId)];
+    // The re-added video is a new playlist occurrence, so the old setVideoId no longer applies.
+    state.entries = [{ ...e, setVideoId: null }, ...state.entries.filter((x) => x.videoId !== e.videoId)];
     saveCache();
     renderStats();
     renderList();
@@ -167,7 +168,11 @@ export async function deleteOne(e) {
 export function exportJson() {
   download(
     `watch-later-backup-${nowStamp()}.json`,
-    JSON.stringify(buildExportPayload(state), null, 2),
+    JSON.stringify(
+      buildExportPayload({ metadata: state.meta, sortState: state.sortState, entries: state.entries }),
+      null,
+      2,
+    ),
     'application/json',
   );
   log(t('logExported', { count: state.entries.length }));

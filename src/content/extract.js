@@ -29,6 +29,7 @@
           VISITOR_DATA: win.ytcfg.get('VISITOR_DATA'),
           SESSION_INDEX: win.ytcfg.get('SESSION_INDEX'),
           DELEGATED_SESSION_ID: win.ytcfg.get('DELEGATED_SESSION_ID'),
+          LOGGED_IN: win.ytcfg.get('LOGGED_IN'),
         };
       } else if (win.ytcfg && win.ytcfg.data_ && typeof win.ytcfg.data_ === 'object') {
         const d = win.ytcfg.data_;
@@ -40,6 +41,7 @@
           VISITOR_DATA: d.VISITOR_DATA,
           SESSION_INDEX: d.SESSION_INDEX,
           DELEGATED_SESSION_ID: d.DELEGATED_SESSION_ID,
+          LOGGED_IN: d.LOGGED_IN,
         };
       }
     } catch {

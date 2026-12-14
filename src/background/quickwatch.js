@@ -30,7 +30,13 @@ import {
 async function ensureTabAndSession(tabId, action) {
   const session = await getSession(tabId);
   const tab = await chrome.tabs.get(tabId); // Fail before deleting when the tab is gone.
-  const url = new URL(tab.url || '');
+  /** @type {URL} */
+  let url;
+  try {
+    url = new URL(tab.url || '');
+  } catch {
+    throw new Error(t('errNotYoutubePage'));
+  }
   if (url.origin !== 'https://www.youtube.com') throw new Error(t('errNotYoutubePage'));
   const videoId = url.pathname === '/watch' ? url.searchParams.get('v') : null;
   if (

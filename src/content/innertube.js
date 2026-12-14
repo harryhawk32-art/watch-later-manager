@@ -152,7 +152,14 @@ function getCookie(name) {
   const key = `${name}=`;
   for (const part of document.cookie.split(';')) {
     const trimmed = part.trim();
-    if (trimmed.startsWith(key)) return decodeURIComponent(trimmed.slice(key.length));
+    if (trimmed.startsWith(key)) {
+      const raw = trimmed.slice(key.length);
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
   }
   return '';
 }
@@ -300,6 +307,7 @@ export async function fetchAllWatchLaterEntries(opts = {}) {
     return added;
   };
 
+  const startedAt = nowIso();
   const first = await youtubeiRequest('browse', buildPlaylistBrowseBody(context, playlistId));
   const p1 = extractEntriesAndContinuation(first);
   pushUnique(p1.entries);
@@ -325,7 +333,7 @@ export async function fetchAllWatchLaterEntries(opts = {}) {
     entries,
     metadata: extractPlaylistMetadata(first),
     sortState: extractSortState(first),
-    scan: { pagesFetched: page, startedAt: nowIso(), finishedAt: nowIso(), unique: entries.length },
+    scan: { pagesFetched: page, startedAt, finishedAt: nowIso(), unique: entries.length },
   };
 }
 

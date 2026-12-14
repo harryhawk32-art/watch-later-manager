@@ -11,7 +11,7 @@ import { sleep } from '../shared/playlist.js';
  * @typedef {import('../shared/csv.js').PlaylistEntry} PlaylistEntry
  */
 
-const ENGINE_FILES = ['src/content/loader.js'];
+const ENGINE_FILES = ['src/content/content.bundle.js'];
 const EXTRACT_FILES = ['src/content/extract.js'];
 
 // Scan result cache to skip full scan on first click.

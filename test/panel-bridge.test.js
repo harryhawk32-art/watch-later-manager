@@ -23,7 +23,7 @@ globalThis.setTimeout = /** @type {typeof setTimeout} */ (
   )
 );
 
-const { send } = await import('../src/panel/bridge.js');
+const { isTargetPlaylistUrl, send } = await import('../src/panel/bridge.js');
 const { settings, state } = await import('../src/panel/state.js');
 const { MSG } = await import('../src/shared/messages.js');
 
@@ -31,6 +31,18 @@ function resetState() {
   state.playlistId = 'WL';
   settings.otherPlaylists = false;
 }
+
+test('bridge.isTargetPlaylistUrl: WL always, other playlists only when otherPlaylists is enabled', () => {
+  resetState();
+  assert.equal(isTargetPlaylistUrl('https://www.youtube.com/playlist?list=WL'), true);
+  assert.equal(isTargetPlaylistUrl('https://www.youtube.com/playlist?list=PL1'), false);
+  assert.equal(isTargetPlaylistUrl('https://example.com/playlist?list=WL'), false);
+  assert.equal(isTargetPlaylistUrl('https://www.youtube.com/watch?v=x'), false);
+  assert.equal(isTargetPlaylistUrl(undefined), false);
+  settings.otherPlaylists = true;
+  assert.equal(isTargetPlaylistUrl('https://www.youtube.com/playlist?list=PL1'), true);
+  settings.otherPlaylists = false;
+});
 
 test('bridge.send: sends message to active YouTube tab and returns response', async () => {
   resetState();

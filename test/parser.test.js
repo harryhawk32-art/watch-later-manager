@@ -108,6 +108,18 @@ test('parseLenSec', () => {
   assert.strictEqual(parseLenSec(null), null);
 });
 
+test('parseLenSec: rejects out-of-range minute/second components', () => {
+  assert.strictEqual(parseLenSec('1:90'), null);
+  assert.strictEqual(parseLenSec('12:60'), null);
+  assert.strictEqual(parseLenSec('1:75:00'), null);
+  assert.strictEqual(parseLenSec('75:20'), 4520);
+});
+
+test('CONFIG.VERSION matches manifest.json version', () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  assert.strictEqual(CONFIG.VERSION, manifest.version);
+});
+
 test('shouldRescan', () => {
   assert.strictEqual(shouldRescan({ status: 409 }), true);
   assert.strictEqual(shouldRescan({ message: 'youtubei browse failed: ABORTED' }), true);

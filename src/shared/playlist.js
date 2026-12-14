@@ -27,7 +27,7 @@ import { t } from './i18n.js';
 export const CONFIG = Object.freeze({
   WL_PARAMS: 'CAFAAQ%3D%3D',
   ORDER_OLDEST: 2,
-  VERSION: '1.0.0',
+  VERSION: '1.3.1',
 });
 
 /** @type {Readonly<WatchLaterSettings>} */
@@ -107,7 +107,11 @@ export function parseLenSec(text) {
   if (typeof text !== 'string') return null;
   const m = text.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{1,2})$/);
   if (!m) return null;
-  return (Number(m[1] || 0) * 60 + Number(m[2])) * 60 + Number(m[3]);
+  const minutes = Number(m[2]);
+  const seconds = Number(m[3]);
+  if (seconds >= 60) return null;
+  if (m[1] !== undefined && minutes >= 60) return null;
+  return (Number(m[1] || 0) * 60 + minutes) * 60 + seconds;
 }
 
 /**

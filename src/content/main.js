@@ -216,7 +216,7 @@ async function handleDeleteOldestN(req) {
  */
 async function handleSetSort(req, ctx) {
   const order = Number(req.order);
-  if (!Number.isFinite(order)) return { ok: false, error: t('errInvalidSortOrder') };
+  if (!Number.isFinite(order) || !Number.isInteger(order)) return { ok: false, error: t('errInvalidSortOrder') };
   return { ok: true, result: { sortState: await ensurePlaylistOrder(order, progLog, ctx.playlistId) } };
 }
 
